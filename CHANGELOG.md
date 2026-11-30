@@ -3,6 +3,22 @@
 Format: je Version ein Abschnitt `## [x.y.z] – Datum`. Der Abschnitt der Release-Version wird als
 Text des GitHub-Releases übernommen (`tools/release.py notes`).
 
+## [Unveröffentlicht]
+
+### Neu
+- **Scanner schneller und zuverlässiger:** Erkennung je Kamerabild (statt alle 250 ms), jsQR läuft im Hintergrund-Thread, abwechselnd ganzes Quadrat, vergrößerte Mitte (kleine 40×12-Etiketten) und invertiert (spiegelnde Etiketten). Startet auf der Hauptkamera statt Ultraweitwinkel, Dauerfokus; Knöpfe für Licht, Zoom und Kamera wechseln (nur wenn das Gerät sie kann). Grüner/roter Rahmen als Rückmeldung, Kamera pausiert im Hintergrund. Netzfehler werden gemeldet, ein Code wird nie doppelt gebucht.
+- **API/MCP Alltag:** Einlagern, Verlauf, Rückgängig, Verleihen/Zurück, Entnahmen stornieren, Ablauf, freie Plätze, Platz-Vorschlag, Etiketten-Warteschlange, Filament mit Restgewicht und Wiegen. 16 neue MCP-Werkzeuge und 3 Vorlagen (`where_is`, `put_away`, `weekly_check`). `PATCH /items` setzt Haltbarkeit (`expires`) und Öffnungsdatum (`opened`).
+- Einsätze (BIN) mit Rastermaß und Teilung unter Hinzufügen › Behälter, im Sortierkasten als vorhandene Einsätze wählbar (aus 1.4.0).
+
+### Geändert
+- Teile-Zeilen am Handy: Einheit steht unter der Zahl, Stepper kompakter, Namen brechen nicht mehr mitten im Wort.
+- Untere Navigation nutzt die ganze Breite; im Anlegen-Formular kein seitliches Scrollen mehr bei langen Typnamen.
+- Code-Struktur: Katalog als Paket `app/catalog/`, Scanner als eigene Skripte; Verhalten unverändert.
+- 3D-Druck: keine CFS-/SpoolID-Anbindung; Filament bleibt ein normales Teil.
+
+### Behoben
+- Druck aus der Etiketten-Vorschau behält das gestaltete Layout des Typs (aus 1.3.1).
+
 ## [2.1.0] - 2026-11-27
 
 Heim-DIY-Ausbau des Katalogs, neue Kategorie Elektrowerkzeug und Anlegen nach Typ über API und MCP

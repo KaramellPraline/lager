@@ -9,10 +9,10 @@
 | 2026-10-26 | Erfassung pro Behälter grob (Liste + optionale Mengen), nicht jede Schraube | Sonst bricht die Inventur ab; genaue Mengen nur wo nötig. |
 | 2026-10-26 | Ein QR pro Behälter, Fächer von Sortierkästen per Raster (A1…) | Weniger Etiketten, Fächer ändern sich selten. |
 | 2026-10-26 | Codes vorab auf Bögen drucken, unbekannter Code → Anlegen | Neue Behälter nebenbei erfassen, keine Druckerei pro Box. |
-| 2026-10-26 | Betrieb: Debian-LXC auf Proxmox (Ryzen 5 5600), systemd, kein Docker | Weniger Overhead als Docker-in-LXC; Backup per vzdump + SQLite-Dump. |
+| 2026-10-26 | Betrieb: Debian-LXC auf Proxmox (Ryzen 5 5600), systemd, kein Docker | Weniger Overhead als Docker-in-LXC; Backup per vzdump + SQLite-Dump. **Abgelöst** durch Docker Compose (2026-10-26, unten). |
 | 2026-10-26 | Pi 2B nur als Notfall-Ersatz für den Kern, nicht Zielplattform | ARMv7, 1 GB RAM: Whisper/Embeddings dort nicht sinnvoll. |
 | 2026-10-26 | HTTPS via Caddy `tls internal`, Root-CA aufs Handy | Browser erlauben Kamera/Mikrofon nur in sicherem Kontext. |
-| 2026-10-26 | Whisper (faster-whisper small, CPU) nachrangig als separater Dienst | KI hat niedrige Priorität; Kern darf nicht davon abhängen. |
+| 2026-10-26 | Whisper (faster-whisper small, CPU) nachrangig als separater Dienst | KI hat niedrige Priorität; Kern darf nicht davon abhängen. **Abgelöst**: keine KI (2026-11-03). |
 | 2026-10-26 | Code-Repo außerhalb Google Drive (`C:\dev\sortiersystem`) | Drive-Sync beschädigt SQLite/.git/venv; in Drive nur Backups. |
 | 2026-10-26 | Speicherstruktur = Baum aus Behältern (`parent_id`), Items an genau einem Knoten | Raum/Regal/Ebene/Stapel/Box/Fach einheitlich; Umzug = ein Feld; Pfad per rekursivem CTE. |
 | 2026-10-26 | Interne `id` + optionaler `code` statt Code als PK | Nicht jeder Knoten braucht ein Etikett (Raum, Ebene, Fach); Etikett nachträglich zuordenbar. |
@@ -25,7 +25,7 @@
 | 2026-10-26 | Fächer ohne eigenes Etikett; Teile im Fach bekommen ART-Etikett (QR + Name) | User-Entscheidung; Scan führt direkt zum Teil. |
 | 2026-10-26 | ART-Code automatisch für neue Teile, per Einstellung abschaltbar (Standard an), plus Knopf am Teil | User-Entscheidung. |
 | 2026-10-26 | QR-Inhalt in Großbuchstaben (`HTTP://HOST/C/CODE`) | Alphanumerik-Modus → QR eine Version kleiner, auf 40×12 mm (D30, 203 dpi) besser scannbar. |
-| 2026-10-26 | D30-Druck über XLSX-Export (Code, QR, Text, Zusatz); Download zählt als gedruckt | D30-App kann Excel-Batch; kein Treiber/Direktdruck nötig. |
+| 2026-10-26 | D30-Druck über XLSX-Export (Code, QR, Text, Zusatz); Download zählt als gedruckt | D30-App kann Excel-Batch; kein Treiber/Direktdruck nötig. **Abgelöst**: Direktdruck, XLSX entfernt (2026-11-04). |
 | 2026-10-26 | Hostname `lager.home.lan` (User-Entscheidung) | Steht in jedem QR-Code; DNS-Eintrag im Router nötig. |
 | 2026-10-26 | App-Name „KP Lager“, zentral als `APP_NAME` in `app/web.py` (seit 2.0: `app/web/shared.py`) | Ein Ort für Titel, Kopfzeile, Etiketten, Homescreen-Name. |
 | 2026-10-26 | Etikettendruck immer über Vorschau-Tabelle mit editierbarem Text; Namen nur auf Wunsch ins Lager übernehmen | User-Wunsch; Etikettentext oft kürzer als der volle Name. |
@@ -33,7 +33,7 @@
 | 2026-10-26 | Vorrats-Codes erst beim Export reservieren | Abgebrochene Vorschau verbraucht keine Nummern. |
 | 2026-10-26 | QR-Basis-URL Standard `https://lager.home.lan` | User-Wunsch; DNS-Eintrag in AdGuard nötig. |
 | 2026-10-26 | Hosting per Docker Compose (App + Caddy) statt systemd-LXC; kp-pi3 verworfen | User-Entscheidung; portabel auf jeden Docker-Host. LXC-Skripte entfernt. |
-| 2026-10-26 | Whisper nicht im App-Container, sondern externer OpenAI-kompatibler Dienst (`LAGER_WHISPER_URL`) | Schwache Hosts überfordert; Mikrofon-Knopf nur sichtbar, wenn konfiguriert. |
+| 2026-10-26 | Whisper nicht im App-Container, sondern externer OpenAI-kompatibler Dienst (`LAGER_WHISPER_URL`) | Schwache Hosts überfordert; Mikrofon-Knopf nur sichtbar, wenn konfiguriert. **Abgelöst**: keine KI (2026-11-03). |
 | 2026-10-26 | Scan im Browser: BarcodeDetector, Fallback jsQR (vendored) | iOS Safari hat keinen BarcodeDetector; keine CDNs im LAN. |
 | 2026-10-26 | Zuletzt angesehen per Cookie (pro Gerät), Favoriten in der DB (für alle) | Verlauf ist persönlich, Favoriten geteilt. |
 | 2026-10-26 | Rückgängig für Entnehmen/Einlagern/Umlagern/Hinzufügen über Event-Log (`prev_container_id`, `undone`) | Fehlbedienung am Handy schnell korrigierbar; Löschen bleibt mit Bestätigung. |
@@ -45,21 +45,21 @@
 | 2026-10-26 | HTTPS im LAN per eigener CA (`tools/devcert.py`) direkt in uvicorn statt Caddy unter Windows | Keine Fremd-Binärdateien; Docker-Variante nutzt weiter Caddy. |
 | 2026-10-26 | Einstellungen als Register (`app/prefs.py`) statt Einzel-Routen | Neue Optionen = eine Zeile, Seite generiert sich. |
 | 2026-10-26 | Layout: Handy untere Navigation + Scan-Knopf, ab 900 px Seitenleiste + 2 Spalten | Daumenbedienung; Desktop nutzt Breite. |
-| 2026-10-26 | Spracheingabe über eigenes KI-Gateway (OpenAI-kompatibel), auf demselben PC via localhost ohne Token; Standardmodell parakeet | Test: parakeet erkannte „Lötzinn“ korrekt und schneller als whisper-1; kein Secret nötig. Token per `LAGER_WHISPER_TOKEN` für andere Hosts. |
-| 2026-10-26 | Diktat mit „und“/Komma vor einer Zahl wird in mehrere Teile getrennt | Natürliche Spracheingabe „3 Rollen Lötzinn und 50 M3 Muttern“. |
-| 2026-10-26 | Spracheingabe jetzt über Gateway-Port 8766 (`http://127.0.0.1:8766`) | User: Whisper-Gateway umgezogen; 127.0.0.1 statt localhost (eindeutig IPv4, kein Token). |
+| 2026-10-26 | Spracheingabe über eigenes KI-Gateway (OpenAI-kompatibel), auf demselben PC via localhost ohne Token; Standardmodell parakeet | Test: parakeet erkannte „Lötzinn“ korrekt und schneller als whisper-1; kein Secret nötig. Token per `LAGER_WHISPER_TOKEN` für andere Hosts. **Abgelöst**: keine KI (2026-11-03). |
+| 2026-10-26 | Diktat mit „und“/Komma vor einer Zahl wird in mehrere Teile getrennt | Natürliche Spracheingabe „3 Rollen Lötzinn und 50 M3 Muttern“. **Abgelöst**: keine KI (2026-11-03). |
+| 2026-10-26 | Spracheingabe jetzt über Gateway-Port 8766 (`http://127.0.0.1:8766`) | User: Whisper-Gateway umgezogen; 127.0.0.1 statt localhost (eindeutig IPv4, kein Token). **Abgelöst**: keine KI (2026-11-03). |
 | 2026-10-26 | Admin-Tab: Zähler je Präfix setzen/zurücksetzen, Codes einzeln von Objekten lösen; nie unter höchste vergebene Nummer | Fehler korrigierbar, ohne doppelte Codes zu riskieren. |
 | 2026-10-27 | Design: Crimson Night Core (Artifact JHToaeZoynmKmu53rCfFU4), Icons nur über Rollen, Fonts lokal gebündelt | User-Vorgabe; App läuft offline im LAN. |
 | 2026-10-27 | Datenblatt: PDF wird von einer eingetragenen/KI-vorgeschlagenen URL automatisch lokal gespeichert, plus Such-Link | Keine kostenlose Datenblatt-API ohne neues Konto. |
 | 2026-10-27 | Entnahme: gezählte Teile sofort −Menge, Storno stellt her, Bestätigung nach 7 Tagen automatisch; ungezählte → „entnommen“, nach 7 Tagen archiviert (nicht gelöscht) | Fehlerfrei rückgängig machbar, nichts geht verloren. |
-| 2026-10-27 | Lokale KI über Gateway 8766 (`LAGER_AI_URL`, Standard = Whisper-URL), Modell `mid` wählbar; kompakter Prompt mit dynamischen Typen | Getestet: Diktat mit 2 Behältern → 6 Teile in ~15–28 s, Zahlwörter → Mengen, Modellnummern erkannt. |
-| 2026-10-27 | KI-Ergebnisse immer mit Flag „zu prüfen“; Vervollständigen sichert alten Stand (`item.ai_backup`) für Ablehnen | Keine stillen KI-Änderungen am Bestand. |
+| 2026-10-27 | Lokale KI über Gateway 8766 (`LAGER_AI_URL`, Standard = Whisper-URL), Modell `mid` wählbar; kompakter Prompt mit dynamischen Typen | Getestet: Diktat mit 2 Behältern → 6 Teile in ~15–28 s, Zahlwörter → Mengen, Modellnummern erkannt. **Abgelöst**: keine KI (2026-11-03). |
+| 2026-10-27 | KI-Ergebnisse immer mit Flag „zu prüfen“; Vervollständigen sichert alten Stand (`item.ai_backup`) für Ablehnen | Keine stillen KI-Änderungen am Bestand. **Abgelöst**: keine KI (2026-11-03). |
 | 2026-10-27 | API v1: Lesen/Suchen ohne Schlüssel (nur LAN), Schreiben nur mit `kpl_`-Schlüssel (Header `X-API-Key`/Bearer); CLI und MCP sprechen nur die REST-API | Ein Zugriffsweg, Rechte zentral; MCP SDK auf v1 gepinnt (FastMCP, v2 hat API umbenannt). |
 | 2026-10-27 | Eigene Behälter-Arten in `container_kind` mit 3-Buchstaben-Präfix; CHECK auf `container.kind` entfällt (Migration 010) | Nutzer will Arten unterwegs ergänzen; Prüfung liegt jetzt in `app/kinds.py`. |
 | 2026-10-27 | Code-Schema nach Nutzerliste (WBA, WAL, DRW, TBX, MCF, MOD, BOX, BIN, CNS, RAW, CBL, CMP, PPE …); Arten-Schlüssel englisch, Anzeige DE/EN wählbar; alte deutsche Schlüssel als Alias beim Import; Typen immer kleingeschrieben | User-Vorgabe; Alias hält alte Haiku-JSONs lauffähig. |
 | 2026-10-27 | FIL/RES sind Teile-Präfixe (wie ART, 3-stellig), Eigenschaften als JSON `item.specs` mit fester Feldliste je Material | Spule/Flasche ist ein Teil mit Menge; JSON hält das Schema flexibel ohne viele Spalten. |
 | 2026-10-27 | CNS/RAW/CBL/CMP/PPE sind Teile-Kategorien (Code-Präfix am Teil), keine Behälter-Arten; TYP heißt TAG (alte TYP-Codes werden umgeleitet) | Nutzer wählt sie beim Teil-Hinzufügen; Verbrauch/Material sind Dinge, keine Orte. |
-| 2026-10-27 | KI-Eigenschaften: Modell fast als Standard (3–7 s/Teil, mid 25–40 s), nur leere Felder, Zahlen mit Plausibilitätsgrenzen, Richtwerte im Prompt; alles bleibt „zu prüfen“ | Live-Test: fast ohne Grenzen riet grob falsch (PETG 180 °C, Fluss 150 mm³/s). |
+| 2026-10-27 | KI-Eigenschaften: Modell fast als Standard (3–7 s/Teil, mid 25–40 s), nur leere Felder, Zahlen mit Plausibilitätsgrenzen, Richtwerte im Prompt; alles bleibt „zu prüfen“ | Live-Test: fast ohne Grenzen riet grob falsch (PETG 180 °C, Fluss 150 mm³/s). **Abgelöst**: keine KI (2026-11-03). |
 | 2026-10-27 | Bin-Etiketten getrennt: oben fester 40×12-QR-Tag (Kasten + Position), vorne Inhaltsetikett ohne QR (Warteschlange content_queue) | Inhalt ändert sich, der Code-Tag nicht. |
 
 - 2026-10-29 Kabel (CBL) und Netzteile (PSU) sind Einzelstücke: keine Menge, jedes Stück ein Eintrag mit eigenem Code/Etikett (Meterware mit Einheit m bleibt zählbar). Warum: jedes Stück wird einzeln beschriftet und gefunden.
@@ -84,3 +84,10 @@
 - 2026-11-04: A4-Etiketten sind frei gestaltbar (Typ `layout`: Zeilen mit Farbe, QR, Rahmen) und übernehmen Name/Code aus dem Behälter. Warum: gleiche Konfigurierbarkeit wie das kleine Etikett.
 - 2026-11-04 (1.4.0): Einsätze können lose (ohne Sortierkasten) angelegt werden und werden später im Kasten eingesetzt. Warum: Einsätze entstehen oft vor dem Kasten bzw. werden getauscht; Rastermaß (size) und Teilung (grid) sind die gleichen Felder wie bei im Kasten angelegten Einsätzen.
 - 2026-11-04: Scanner erkennt nur das sichtbare Quadrat und fokussiert per Tippen. Warum: schneller, weniger Fehlscans am Bildrand; Fokuspunkt ist die einzige Hilfe bei Nahaufnahmen kleiner Etiketten.
+
+- 2026-11-30 (M56): **3D-Druck-Unterstützung entfällt, Filament bleibt ein Teil.** M55 (CFS-NFC-Platte, SpoolID) wird nicht nach `main` übernommen; Filament/Harz bleiben Einzelstücke mit Datenblatt, Restgewicht (Wiegen) und Einkauf. Warum: Nutzerwunsch – Lager statt Druckersteuerung. Slicer/Trockner: Entscheidung offen (STATUS).
+- 2026-11-30 (M56): Scanner als eigener Baustein (`qrscan.js`) mit jsQR im Web Worker, Erkennung je Kamerabild statt festem Takt, wechselnde Durchgänge (ganz, Mitte vergrößert, invertiert). Fremde QR-Texte zählen erst nach zwei gleichen Treffern, eigene Codes (`ABC-123`, `…/C/CODE`) sofort. Warum: schneller und weniger Fehlscans, ohne Bibliothek von außen (jsQR bleibt vendored).
+- 2026-11-30 (M56): Kamera startet auf der Hauptkamera (Ultraweitwinkel/Tele nach hinten) und merkt die gewählte Kamera pro Gerät (`localStorage`). Warum: Ultraweitwinkel stellen auf kurze Distanz nicht scharf – häufigste Ursache für „scannt nicht“.
+- 2026-11-30 (M56): Katalog als Paket `app/catalog/` (Modell, Daten je Ausbaustufe, Zusatzfelder, Logik); öffentliche Namen bleiben über `app.catalog`. Warum: 2 800 Zeilen in einer Datei; Daten und Logik getrennt änderbar, Reihenfolge der Typen bleibt fest.
+- 2026-11-30 (M56): Alltag-Funktionen (Einlagern, Verlauf/Rückgängig, Verleihen, Entnahmen, Ablauf, Plätze, Etiketten-Warteschlange, Filament/Wiegen) per REST und MCP; Drucken selbst bleibt in der App. Warum: KI-Assistenten/CLI sollen den Alltag erledigen können, ohne dass ein Werkzeug von außen Etiketten druckt.
+

@@ -28,6 +28,9 @@
 - Startseite und `/baum`: aufklappbarer Baum (Zweige laden beim Aufklappen), ab dem 10. Eintrag „Mehr anzeigen“.
 - Suche (`/suche`): Wortstämme, Synonyme, Tippfehler, Tag-Filter; Code im Suchfeld springt direkt.
 - Navigation: Seitenleiste Bestand · Hinzufügen · Scannen · Suche · Drucken; „Mehr“ gruppiert, Seltenes unter „Selten gebraucht“.
+- **Scannen (`/scan`):** Modi Öffnen · Einräumen (Doppeltipp = Sammeln) · Entnehmen · Projekt. Nur das Quadrat wird
+  gelesen; Erkennung je Kamerabild (nativ oder jsQR im Worker), vergrößerte Mitte für kleine Etiketten, invertiert bei
+  Spiegelung. Tippen = scharfstellen, Licht/Zoom/Kamera wechseln wenn vorhanden, Code eintippen geht immer.
 - Freie Plätze, Verlauf mit Rückgängig, Verliehen, Einkaufsliste (Mindestbestand, Bestellt/Eingetroffen), Lagerwert je Behälter.
 
 ## Etiketten und Drucken
