@@ -69,6 +69,23 @@ Migration 029 läuft automatisch.
 ### Behoben
 - Suche nach einem einzelnen Buchstaben ergab einen Serverfehler (HTTP 500), in Oberfläche und API.
 
+## [1.4.1] – 2026-11-04
+
+### Neu
+- Scanner (`/scan`): Die Kamera zeigt und scannt nur ein **quadratisches** Mittelfeld (Rahmen in der Akzentfarbe) – das ist schneller und erfasst keine fremden Codes am Bildrand.
+- **Tippen aufs Kamerabild** stellt dorthin scharf (Fokuspunkt, danach Nachführen um diesen Punkt; Ring als Rückmeldung). Geräte ohne Fokussteuerung melden das einmal.
+
+## [1.4.0] – 2026-11-04
+
+### Neu
+- Hinzufügen › Behälter › **Einsatz (BIN)**: Einsätze mit **Rastermaß** (Zellen im Sortierkasten, L×K) und **Teilung** (Fächer) anlegen, auch mit eigenem Maß. Name leer = „Einsatz 2x1 · 3x1“, BIN-Code wird automatisch vergeben.
+- Im Sortierkasten unter „Einsatz einsetzen“ lassen sich **vorhandene Einsätze wählen**; angeboten werden nur Einsätze, die irgendwo frei hinpassen, mit den passenden Zellen. Griff und belegte Zellen werden wie beim Neuanlegen geprüft.
+
+## [1.3.1] – 2026-11-04
+
+### Behoben
+- Druck aus der Etiketten-Vorschau/Warteschlange („Auf D30 drucken“) verlor das gestaltete Layout und druckte nur 2 Zeilen. Jetzt wird immer das Layout des Typs verwendet.
+
 ## [1.3.0] – 2026-11-04
 
 ### Behoben

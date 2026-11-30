@@ -6,7 +6,7 @@ from typing import Any
 
 from fastapi import Request
 
-from app import catalog, itemtypes, kinds, materials, presets, repo, typesettings
+from app import catalog, itemtypes, kasten, kinds, materials, presets, repo, typesettings
 from app.catalog import Type
 from app.web.shared import recent_targets
 
@@ -137,9 +137,9 @@ def behaelter(
     art_url: str = "/neu/behaelter?art=",
 ) -> dict[str, Any]:
     """Alles, was `_behaelter_form.html` braucht. Ohne `node` = Anlegen."""
-    offered = [(g, [k for k in ks if k not in ("compartment", "bin", "level")])
+    offered = [(g, [k for k in ks if k not in ("compartment", "level")])
                for g, ks in kinds.KIND_GROUPS]  # fmt: skip
-    if node is not None and node["kind"] in ("compartment", "bin", "level"):
+    if node is not None and node["kind"] in ("compartment", "level"):
         offered.append(("Fest", [node["kind"]]))
     last = recent_targets(request)
     targets = repo.all_paths(conn)
@@ -154,6 +154,8 @@ def behaelter(
         "groups": [(g, ks) for g, ks in offered if ks],
         "art": art,
         "art_url": art_url,
+        "sizes": kasten.SIZES,
+        "divs": kasten.DIVS,
         "targets": targets,
         "target": node["parent_id"] if node is not None else (last[0] if last else None),
     }
