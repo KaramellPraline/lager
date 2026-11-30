@@ -239,6 +239,18 @@ input.too-long { border-color: var(--critical); }
 .cam-frame { position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 3px var(--accent); pointer-events: none; }
 .cam-ring { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; border: 2px solid #fff; border-radius: 50%; pointer-events: none; animation: cam-ring .7s ease-out forwards; }
 @keyframes cam-ring { from { transform: scale(1.6); opacity: 1; } to { transform: scale(.9); opacity: 0; } }
+.cam-state { position: absolute; inset: auto 0 12px; margin: 0; text-align: center; color: #fff; font-size: 13px; pointer-events: none; }
+.cam-box[data-state="ready"] .cam-state { display: none; }
+.cam-box.hit .cam-frame { animation: cam-hit .45s ease-out; }
+.cam-box.miss .cam-frame { animation: cam-miss .6s ease-out; }
+@keyframes cam-hit { from { box-shadow: inset 0 0 0 10px var(--ok, #3fb950); } to { box-shadow: inset 0 0 0 3px var(--accent); } }
+@keyframes cam-miss { from { box-shadow: inset 0 0 0 10px var(--critical, #f85149); } to { box-shadow: inset 0 0 0 3px var(--accent); } }
+.cam-tools { display: flex; align-items: center; justify-content: center; gap: 12px; width: min(100%, 420px); margin: 8px auto 0; }
+.cam-tools .icon-btn { min-width: 44px; min-height: 44px; border-radius: 999px; }
+.cam-tools .icon-btn.active { background: var(--accent); color: var(--accent-fg); }
+.cam-zoom { display: flex; align-items: center; gap: 6px; flex: 1; }
+.cam-zoom input { flex: 1; }
+.cam-zoom:has(input[hidden]) { display: none; }
 .mic.recording { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 
 /* Schnellauswahl Wohin */
