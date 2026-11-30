@@ -1,9 +1,17 @@
 # Änderungen
 
-Format: je Version ein Abschnitt `## [x.y.z] – Datum`. Der Abschnitt der Release-Version wird als
+Format: je Version ein Abschnitt `## [2.2.0] – 2026-11-30
+
+- 
+
+## [x.y.z] – Datum`. Der Abschnitt der Release-Version wird als
 Text des GitHub-Releases übernommen (`tools/release.py notes`).
 
-## [Unveröffentlicht]
+## [2.2.0] - 2026-11-30
+
+Schnellerer, zuverlässigerer Scanner, Alltag per API/MCP, lesbarere Teile-Zeilen am Handy.
+
+**Vor dem Update:** Backup erstellen. Keine neue Migration.
 
 ### Neu
 - **Scanner schneller und zuverlässiger:** Erkennung je Kamerabild (statt alle 250 ms), jsQR läuft im Hintergrund-Thread, abwechselnd ganzes Quadrat, vergrößerte Mitte (kleine 40×12-Etiketten) und invertiert (spiegelnde Etiketten). Startet auf der Hauptkamera statt Ultraweitwinkel, Dauerfokus; Knöpfe für Licht, Zoom und Kamera wechseln (nur wenn das Gerät sie kann). Grüner/roter Rahmen als Rückmeldung, Kamera pausiert im Hintergrund. Netzfehler werden gemeldet, ein Code wird nie doppelt gebucht.

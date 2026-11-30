@@ -1,12 +1,12 @@
 # Status
 
-Stand: 2026-11-30 · Version auf `main`: 2.1.0 · Arbeitszweig: `feat/m56-scanner-mcp-ui`
+Stand: 2026-11-30 · Version: 2.2.0 (auf `main`, läuft auf `infra`)
 Älteres (Stände, M0–M54 im Detail): `docs/HISTORY.md`.
 
 ## Aktuell
-- Läuft unter **https://lager.home.lan** (Docker Compose: App + Caddy). Anmeldung aktiv (`docs/SICHERHEIT.md`).
+- Läuft unter **https://lager.home.lan**: App auf `infra` (192.168.74.90:8082, `/opt/stacks/kp-lager`, gebaut aus `/opt/stacks/lager-src` = git `main`), Caddy auf kp-pi3. Anmeldung aktiv (`docs/SICHERHEIT.md`).
 - Code nach Bereichen: `app/web/routes/*`, `app/api/*`, Katalog als Paket `app/catalog/` (seit M56).
-- **M56 (dieser Zweig, noch nicht auf `main`):**
+- **M56 (2.2.0, auf `main`):**
   - M53 (Einsätze mit Rastermaß/Teilung) und M54 (Scanner-Quadrat) aus 1.4.x in 2.1.0 übernommen. M55 (CFS-Platte) bewusst **nicht** – 3D-Druck-Unterstützung entfällt, Filament bleibt ein normales Teil.
   - Scanner neu: `app/static/qrscan.js` (Erkennung) + `qrworker.js` (jsQR im Worker) + `scan-page.js` (Ablauf). Je Kamerabild eine Erkennung, Mehrfach-Durchgänge (Mitte vergrößert, invertiert), Doppeltreffer für Fremdtexte, Hauptkamera statt Ultraweitwinkel, Licht/Zoom/Kamera wechseln, Pause im Hintergrund.
   - API/MCP „Alltag“: `app/api/alltag.py` (Einlagern, Verlauf, Rückgängig, Verleihen, Entnahmen, Ablauf, freie Plätze, Platz-Vorschlag, Etiketten-Warteschlange, Filament + Wiegen), 16 MCP-Tools, 3 MCP-Prompts. `PATCH /items` nimmt `expires`/`opened`.
@@ -28,7 +28,7 @@ Regeln bleiben: keine KI, offline im LAN, mobile first, Schema nur per Migration
 - **W5 Betrieb (M61):** Rücksicherungstest automatisch + Ergebnis auf `/status`, Gast-PIN fürs Schreiben, Grundriss-Ansicht (SVG, Raum → Regal → Box).
 
 ## Nächste Schritte
-1. M56 am Handy prüfen (Scanner), dann PR `feat/m56-scanner-mcp-ui` → `main`, Release 2.2.0 (`tools/release.py bump 2.2.0`).
+1. M56 am Handy prüfen (Scanner). Tag `v2.2.0` (Installer, APK, ghcr-Image) noch nicht gepusht.
 2. Entscheidung Slicer/Trockner (siehe Offen).
 3. W1 Artikelstamm beginnen (eigener Branch `feat/m57-artikel`).
 
