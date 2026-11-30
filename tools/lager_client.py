@@ -184,6 +184,53 @@ class LagerClient:
     def inventory_done(self, container: str) -> dict[str, Any]:
         return dict(self._call("POST", f"/inventory/containers/{container}/done"))
 
+    # Alltag (M56): Einlagern, Verlauf, Rückgängig, Verleihen, Ablauf, Plätze, Etiketten, Filament
+    def put(self, ref: str, qty: int = 1, note: str = "") -> dict[str, Any]:
+        return dict(self._call("POST", f"/items/{ref}/put", json={"qty": qty, "note": note}))
+
+    def events(self, limit: int = 30, item: str = "") -> list[dict[str, Any]]:
+        return list(self._call("GET", "/events", params={"limit": limit, "item": item}))
+
+    def undo(self, event_id: int | None = None) -> dict[str, Any]:
+        return dict(self._call("POST", "/undo", json={"event_id": event_id}))
+
+    def lent(self) -> list[dict[str, Any]]:
+        return list(self._call("GET", "/lent"))
+
+    def lend(self, ref: str, to: str) -> dict[str, Any]:
+        return dict(self._call("POST", f"/items/{ref}/lend", json={"to": to}))
+
+    def give_back(self, ref: str) -> dict[str, Any]:
+        return dict(self._call("POST", f"/items/{ref}/return"))
+
+    def withdrawals(self, limit: int = 50) -> list[dict[str, Any]]:
+        return list(self._call("GET", "/withdrawals", params={"limit": limit}))
+
+    def cancel_withdrawal(self, wid: int) -> dict[str, Any]:
+        return dict(self._call("POST", f"/withdrawals/{wid}/cancel"))
+
+    def expiring(self, days: int = 30) -> dict[str, Any]:
+        return dict(self._call("GET", "/expiring", params={"days": days}))
+
+    def free_places(self) -> dict[str, Any]:
+        return dict(self._call("GET", "/places/free"))
+
+    def suggest_place(self, type_key: str = "", material: str = "") -> list[dict[str, Any]]:
+        params = {"type": type_key, "material": material}
+        return list(self._call("GET", "/places/suggest", params=params))
+
+    def label_queue(self) -> list[dict[str, Any]]:
+        return list(self._call("GET", "/labels/queue"))
+
+    def queue_labels(self, codes: list[str]) -> dict[str, Any]:
+        return dict(self._call("POST", "/labels/queue", json={"codes": codes}))
+
+    def filament(self) -> list[dict[str, Any]]:
+        return list(self._call("GET", "/filament"))
+
+    def weigh(self, ref: str, gross_g: float) -> dict[str, Any]:
+        return dict(self._call("POST", f"/items/{ref}/weigh", json={"gross_g": gross_g}))
+
 
 def fmt_item(i: dict[str, Any]) -> str:
     if i.get("qty") is not None:

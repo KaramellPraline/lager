@@ -1,7 +1,31 @@
 # Änderungen
 
-Format: je Version ein Abschnitt `## [x.y.z] – Datum`. Der Abschnitt der Release-Version wird als
+Format: je Version ein Abschnitt `## [2.2.0] – 2026-11-30
+
+- 
+
+## [x.y.z] – Datum`. Der Abschnitt der Release-Version wird als
 Text des GitHub-Releases übernommen (`tools/release.py notes`).
+
+## [2.2.0] - 2026-11-30
+
+Schnellerer, zuverlässigerer Scanner, Alltag per API/MCP, lesbarere Teile-Zeilen am Handy.
+
+**Vor dem Update:** Backup erstellen. Keine neue Migration.
+
+### Neu
+- **Scanner schneller und zuverlässiger:** Erkennung je Kamerabild (statt alle 250 ms), jsQR läuft im Hintergrund-Thread, abwechselnd ganzes Quadrat, vergrößerte Mitte (kleine 40×12-Etiketten) und invertiert (spiegelnde Etiketten). Startet auf der Hauptkamera statt Ultraweitwinkel, Dauerfokus; Knöpfe für Licht, Zoom und Kamera wechseln (nur wenn das Gerät sie kann). Grüner/roter Rahmen als Rückmeldung, Kamera pausiert im Hintergrund. Netzfehler werden gemeldet, ein Code wird nie doppelt gebucht.
+- **API/MCP Alltag:** Einlagern, Verlauf, Rückgängig, Verleihen/Zurück, Entnahmen stornieren, Ablauf, freie Plätze, Platz-Vorschlag, Etiketten-Warteschlange, Filament mit Restgewicht und Wiegen. 16 neue MCP-Werkzeuge und 3 Vorlagen (`where_is`, `put_away`, `weekly_check`). `PATCH /items` setzt Haltbarkeit (`expires`) und Öffnungsdatum (`opened`).
+- Einsätze (BIN) mit Rastermaß und Teilung unter Hinzufügen › Behälter, im Sortierkasten als vorhandene Einsätze wählbar (aus 1.4.0).
+
+### Geändert
+- Teile-Zeilen am Handy: Einheit steht unter der Zahl, Stepper kompakter, Namen brechen nicht mehr mitten im Wort.
+- Untere Navigation nutzt die ganze Breite; im Anlegen-Formular kein seitliches Scrollen mehr bei langen Typnamen.
+- Code-Struktur: Katalog als Paket `app/catalog/`, Scanner als eigene Skripte; Verhalten unverändert.
+- 3D-Druck: keine CFS-/SpoolID-Anbindung; Filament bleibt ein normales Teil.
+
+### Behoben
+- Druck aus der Etiketten-Vorschau behält das gestaltete Layout des Typs (aus 1.3.1).
 
 ## [2.1.0] - 2026-11-27
 
@@ -68,6 +92,23 @@ Migration 029 läuft automatisch.
 
 ### Behoben
 - Suche nach einem einzelnen Buchstaben ergab einen Serverfehler (HTTP 500), in Oberfläche und API.
+
+## [1.4.1] – 2026-11-04
+
+### Neu
+- Scanner (`/scan`): Die Kamera zeigt und scannt nur ein **quadratisches** Mittelfeld (Rahmen in der Akzentfarbe) – das ist schneller und erfasst keine fremden Codes am Bildrand.
+- **Tippen aufs Kamerabild** stellt dorthin scharf (Fokuspunkt, danach Nachführen um diesen Punkt; Ring als Rückmeldung). Geräte ohne Fokussteuerung melden das einmal.
+
+## [1.4.0] – 2026-11-04
+
+### Neu
+- Hinzufügen › Behälter › **Einsatz (BIN)**: Einsätze mit **Rastermaß** (Zellen im Sortierkasten, L×K) und **Teilung** (Fächer) anlegen, auch mit eigenem Maß. Name leer = „Einsatz 2x1 · 3x1“, BIN-Code wird automatisch vergeben.
+- Im Sortierkasten unter „Einsatz einsetzen“ lassen sich **vorhandene Einsätze wählen**; angeboten werden nur Einsätze, die irgendwo frei hinpassen, mit den passenden Zellen. Griff und belegte Zellen werden wie beim Neuanlegen geprüft.
+
+## [1.3.1] – 2026-11-04
+
+### Behoben
+- Druck aus der Etiketten-Vorschau/Warteschlange („Auf D30 drucken“) verlor das gestaltete Layout und druckte nur 2 Zeilen. Jetzt wird immer das Layout des Typs verwendet.
 
 ## [1.3.0] – 2026-11-04
 

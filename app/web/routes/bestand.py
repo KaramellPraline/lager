@@ -111,6 +111,7 @@ def register(app: FastAPI, ctx: Ctx) -> None:
             topview=kasten.topview(conn, node, rot),
             targets=kasten.quick_targets(conn, node) if node["model"] else [],
             free=kasten.free_cells(conn, node),
+            loose=kasten.loose_choices(conn, node) if node["model"] else [],
             place=request.query_params.get("place", ""),
             sizes=kasten.SIZES,
             divs=kasten.DIVS,
@@ -216,6 +217,20 @@ def register(app: FastAPI, ctx: Ctx) -> None:
         if queue:
             labels.enqueue(conn, node["code"], *labels.container_label(conn, node))
         return redirect(f"/n/{node_id}", f"Einsatz {node['code']} ({size}) bei {node['position']}")
+
+    @app.post("/n/{node_id}/bins/existing")
+    def place_existing_bin(
+        node_id: int,
+        conn: Conn,
+        bin_id: Annotated[int, Form()],
+        position: Annotated[str, Form()],
+    ) -> RedirectResponse:
+        """Vorhandenen Einsatz (Rastermaß + Teilung) in diesen Sortierkasten einsetzen."""
+        pos = kasten.place_existing(conn, node_id, bin_id, position)
+        node = need_node(conn, bin_id)
+        return redirect(
+            f"/n/{node_id}", f"Einsatz {node['code']} ({node['size']}) bei {pos} eingesetzt"
+        )
 
     @app.post("/n/{node_id}/bins/{bin_id}/move")
     def move_bin(

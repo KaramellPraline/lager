@@ -43,6 +43,8 @@ APP = {
     "content.space": "grid_view",  # Freie Plätze, Raster
     "content.lent": "outbound",  # Verliehen
     "action.scan": "qr_code_scanner",  # Scannen
+    "action.torch": "flashlight_on", "action.camera-switch": "cameraswitch",
+    "action.zoom": "zoom_in",
     "action.take": "output",  # Entnehmen
     "action.move": "move_item",  # Umlagern
     "action.ai": "smart_toy",  # Lokale KI

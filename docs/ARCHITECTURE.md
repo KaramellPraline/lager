@@ -1,7 +1,7 @@
 # Architektur
 
 ## Überblick
-Ein FastAPI-Prozess rendert HTML (Jinja2 + HTMX) und spricht direkt mit einer SQLite-Datei. Caddy davor terminiert HTTPS (nötig für Kamera/Mikrofon im Browser). Whisper läuft später als optionaler Zusatzdienst.
+Ein FastAPI-Prozess rendert HTML (Jinja2 + HTMX) und spricht direkt mit einer SQLite-Datei. Caddy davor terminiert HTTPS (nötig für die Kamera im Browser). Keine KI, keine externen Dienste, keine CDNs.
 
 ```
 Handy (QR scannen) → https://lager.home.lan/c/0042 → Caddy → uvicorn/FastAPI → SQLite (+ data/photos/)
@@ -32,11 +32,11 @@ Keller (raum)
 - `app/web/`: Oberfläche (Karte siehe „Routen-Karte“ unten); Verbindung pro Request (`app/deps.py`); Fehler (`LagerError`) → Redirect mit `?msg=`
 - `app/db.py`: Verbindung (FK an, WAL, `fold()` für Umlaut-LIKE) + Migrations-Runner (PRAGMA user_version)
 - `app/repo.py`: Datenzugriff Behälter-Baum (Pfad, Umzug, Raster, Löschen), Items (Bestand), Protokoll, Suche
-- `app/migrations/`: `001_init` Schema, `002_fts` Volltextindex + Trigger, `003_meta` Zähler/Einstellungen, `004_codes` Item-Codes + Druckstatus, `005_alltag` Rückgängig/Verleihen/Einkauf/Favoriten, `006_einsaetze` Art „einsatz“, size/model, `label_queue`
+- `app/migrations/`: nummerierte SQL-Dateien `001_init` … `029_benutzer` (Runner in `app/db.py`, `PRAGMA user_version`)
 - `app/codes.py`: Code-Schema PRÄFIX-NNN, Normalisieren, Zähler je Präfix, Einstellungen (`meta`)
 - `app/a4.py`: A4-Etiketten (Typen, Rendering 300 dpi, `pack`, PDF, IPP, Queue `a4_job`) · `app/web/routes/drucken_a4.py`: Routen dazu, Bin-Etikett-Editor, `bins.json` · `app/presets.py`: Klassen je Typ (`preset`)
 - `app/labels.py`: QR-Inhalt (Großbuchstaben), Layout je Typ, D30-Warteschlange, Etikettenlisten, `finalize()` (Export: Namen speichern, gedruckt markieren, Codes reservieren)
-- `app/importer.py`: Haiku-JSON parsen/validieren, Vorschau auf DB-Kopie, Export
+- `app/importer.py`: JSON-Import parsen/validieren, Vorschau auf DB-Kopie, Export
 - `app/kasten.py`: Kastenmodelle (NORB16 5×7, Griff C1–E1), Einsätze platzieren/prüfen, Draufsicht-Daten, Schnelleingabe-Ziele
 - `app/prefs.py`: Einstellungsregister (Typ, Standard, Gruppe) → `/settings` generiert, Werte in `meta`
 - `app/search.py`: Suche (Wortliste DE/EN, Stämme, Synonyme, Tippfehler je Wort, Tag-Filter), genutzt von /suche und /api/v1/search
@@ -48,11 +48,12 @@ Keller (raum)
 - `cad/norb_bins.py`: parametrischer Bin-Generator (build123d, Gruppe `cad`)
 - `app/quick.py`: Schnelleingabe-Parser („3 Rollen Lötzinn“), Standard-Synonyme
 - `app/backup.py`: `python -m app.backup` – SQLite-Kopie + Foto-Archiv, Aufräumen
-- `app/static/app.js`: Kopieren, Mikrofon → `/api/transcribe`; `jsQR.js` Scan-Fallback ohne BarcodeDetector
+- `app/static/app.js`: Oberflächen-Helfer (Toasts, Chips, Katalog, Draufsicht, Offline-Hinweis …), nach Abschnitten kommentiert
+- Scanner (`/scan`): `app/static/qrscan.js` = Baustein `KPQr` (Kamera, Quadrat-Ausschnitt, Durchgänge, Fokus/Licht/Zoom, Pause) · `qrworker.js` = jsQR im Web Worker (Fallback ohne `BarcodeDetector`) · `scan-page.js` = Modi Öffnen/Einräumen/Sammeln/Entnehmen/Projekt; Einstellungen per `data-*` an `#scan-root`
 - `Dockerfile`, `deploy/compose.yaml`, `deploy/Caddyfile`: App + Caddy (tls internal, `/ca.crt`)
 - `app/photos.py`: Foto speichern (EXIF-Drehung, 1600 px + Thumbnail), löschen
 - `app/templates/`: `node.html` (Behälter), `item.html`, `search.html`, `import.html`, `labels.html` (Druck), Partials `_*.html`
-- `deploy/`: install.sh, systemd-Units, Caddyfile, backup.sh, README
+- `deploy/`: `compose.yaml`, `Caddyfile`, `handoff/` (minimale Übergabe), README
 - `tests/`: pytest (`conftest.py` liefert `client` mit Temp-Datenverzeichnis)
 
 ## Routen-Karte (Bereich → Datei)
@@ -76,7 +77,7 @@ Jedes Routenmodul hat dieselbe Form `register(app, ctx)`; `ctx` (`app/web/shared
 | Anmeldung | `/login`, `/einrichten`, `/logout`, `/settings/benutzer…`, `/settings/konto/passwort`; Middleware (Login, Rollen, Origin-Prüfung) in `app/web/guard.py`, Logik in `app/auth.py` (Modell: `docs/SICHERHEIT.md`) | `app/web/routes/konto.py` |
 | Einstellungen › Anbindungen | `/settings/anbindungen…` (API & Schlüssel, MCP, Home Assistant, Druck: A4/MQTT/Bridge, Backup extern, Testen) | `app/web/routes/anbindungen.py` |
 | System | `/settings` (Allgemein), `/settings/bedienung`, `/settings/system` (Nummernvergabe, Node-Typen; `/settings/admin` leitet weiter), `/status…`, `/import`, `/export.*`, `/codes`, `/arten`, `/lang`, `/mehr`, `/verlauf`, Rückgängig, `/health`, `/ca.crt`, `/sw.js`, `/manifest.webmanifest`, `/offline` | `app/web/routes/system.py` |
-| REST `/api/v1` | Gemeinsames (JSON-Form, Schlüssel, Nachschlagen) · Bestand · Werkstatt · Einkauf · System | `app/api/common.py`, `bestand.py`, `werkstatt.py`, `einkauf.py`, `system.py`; `build_router` in `app/api/__init__.py` |
+| REST `/api/v1` | Gemeinsames (JSON-Form, Schlüssel, Nachschlagen) · Bestand · Alltag (Einlagern, Verlauf, Rückgängig, Verleihen, Entnahmen, Ablauf, Plätze, Etiketten, Filament) · Werkstatt · Einkauf · System | `app/api/common.py`, `bestand.py`, `alltag.py`, `werkstatt.py`, `einkauf.py`, `system.py`; `build_router` in `app/api/__init__.py` |
 
 Reihenfolge der Registrierung: `app/web/routes/__init__.py: ROUTES` (bei gleichem Pfad gewinnt die erste Route, z. B. `/sortiment/eigene` vor `/sortiment/{key}`).
 
@@ -88,11 +89,11 @@ Reihenfolge der Registrierung: `app/web/routes/__init__.py: ROUTES` (bei gleiche
 - JSON: `GET /api/code/{code}`, `POST /api/move` (Scan-Einräumen)
 
 ## Schnittstellen
-- Keine externen Dienste im Betrieb. Erst-Inventur: manuell im Claude-Chat (Haiku) → JSON → `/import`.
+- Keine externen Dienste im Betrieb. Werkzeuge außerhalb (CLI, MCP, Home Assistant, Druck-Agent) sprechen nur `/api/v1` bzw. MQTT.
 
-- `app/scheduler.py` tägliches Backup · `app/status.py` Statusseite · `app/value.py` Lagerwert · `app/dryer.py` Trockner · `app/slicer.py` G-Code/3MF-Verbrauch · `app/vision.py` Foto-Erkennung · `app/bulk.py` Massenaktionen · `app/creation.py` Teile mit Kategorie anlegen (API/MCP) · Routen dazu in `app/web/routes/` (`system.py`, `werkstatt.py`, `bestand.py`)
+- `app/scheduler.py` tägliches Backup · `app/status.py` Statusseite · `app/value.py` Lagerwert · `app/dryer.py` Trockner · `app/slicer.py` G-Code/3MF-Verbrauch · `app/bulk.py` Massenaktionen · `app/creation.py` Teile mit Kategorie anlegen (API/MCP) · Routen dazu in `app/web/routes/` (`system.py`, `werkstatt.py`, `bestand.py`)
 
-- `app/catalog.py` Teile-Katalog: `AREAS` (Bereich › Gruppe), `TYPES` (bis 1.3, Reihenfolge fest) + `TYPES_2_0`, Felder, Namensvorlagen, Zusatzfeld-Profile `EXTRAS` (`Type.extras`), Erkennung `guess`; Elektronik → Profil `cmp` · `app/choices.py` Auswahllisten Filament/Harz · `app/web/routes/katalog.py` Routen `/neu`, `/neu/vorschau`, `/neu/bin` (Baum `/baum`, `/n/<id>/zweig` in `bestand.py`)
+- `app/catalog/` Teile-Katalog (Paket, Zugriff weiter über `from app import catalog`): `model.py` (`Field`, `Type`, `F`, Standard-Etikett) · `data_base.py` (`AREAS` Bereich › Gruppe, `TYPES` bis 1.x, Reihenfolge fest) · `data_2_0.py`, `data_2_1.py` (spätere Typen, stehen dahinter) · `extras.py` (Zusatzfeld-Profile `EXTRAS`) · `__init__.py` (Logik: Namen, `guess`, Favoriten, eigene Typen, Anlegen); Elektronik → Profil `cmp` · `app/choices.py` Auswahllisten Filament/Harz · `app/web/routes/katalog.py` Routen `/neu`, `/neu/vorschau`, `/neu/bin` (Baum `/baum`, `/n/<id>/zweig` in `bestand.py`)
 - `app/labelimg.py` Etikettenbild 320×96 (QR, Name auto-Größe, ID) · `app/d30.py` Druck: Bluetooth-Seriell (COM) → BLE-Rückfall, Status-Scan, `print_codes`/`print_labels` · `tools/d30_print.py` Kommandozeile
 - Migration 029: `app_user` (Name, scrypt-Hash, Rolle admin|nutzer), `session` (SHA-256 des Tokens, gleitender Ablauf), `login_fail` (Sperre)
 - Migrationen 017 (Betrieb: Haltbarkeit, Maße, Trockner, Slicer) und 018 (`container.airtight`)

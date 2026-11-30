@@ -278,11 +278,14 @@ def register(app: FastAPI, ctx: Ctx) -> None:
     def create_container(
         request: Request,
         conn: Conn,
-        name: Annotated[str, Form()],
         kind: Annotated[str, Form()],
+        name: Annotated[str, Form()] = "",
         parent_id: Annotated[str, Form()] = "",
         code: Annotated[str, Form()] = "",
         grid: Annotated[str, Form()] = "",
+        grid_custom: Annotated[str, Form()] = "",
+        size: Annotated[str, Form()] = "",
+        size_custom: Annotated[str, Form()] = "",
         position: Annotated[str, Form()] = "",
         model: Annotated[str, Form()] = "",
         dims: Annotated[str, Form()] = "",
@@ -297,19 +300,31 @@ def register(app: FastAPI, ctx: Ctx) -> None:
         notes: Annotated[str, Form()] = "",
         tare: Annotated[str, Form()] = "",
     ) -> RedirectResponse:
-        if not name.strip():
-            raise LagerError("Name fehlt")
         if kind == "neu":
             kind = kinds.create(conn, new_kind, new_prefix)
         kind = kinds.resolve(kind) or kind
+        size_val: str | None = None
+        grid = (grid_custom or grid).strip()
+        if kind == "bin":  # Einsatz mit Rastermaß und Teilung, später im Sortierkasten wählbar
+            size_val = (size_custom or size or "1x1").strip().lower()
+            kasten.parse_size(size_val)
+            grid = "" if grid in ("", "1x1") else grid
+            if not name.strip():
+                name = f"Einsatz {size_val}" + (f" · {grid}" if grid else "")
+        if not name.strip():
+            raise LagerError("Name fehlt")
         model_key = model if kind == "sortingbox" and model in kasten.MODELS else None
+        code_val = container_code(code)
+        if kind == "bin" and not code_val:
+            code_val = codes.reserve(conn, "BIN", 1)[0]
         cid = repo.create_container(
             conn,
             name.strip(),
             kind,
             parent_id=opt_int(parent_id),
-            code=container_code(code),
-            grid=None if model_key else (grid.strip() or None),
+            code=code_val,
+            size=size_val,
+            grid=None if model_key else (grid or None),
             position=position.strip() or None,
             model=model_key,
             dims=pick_dims(dims, dims_custom, dims_other),

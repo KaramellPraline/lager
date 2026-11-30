@@ -37,6 +37,6 @@ def test_batch_moves_existing_and_creates_new_art(client: TestClient, tmp_path: 
 def test_unknown_code_reports_prefix_and_scan_page(client: TestClient) -> None:
     assert client.get("/api/code/ART-0099").json()["prefix"] == "ART"
     page = client.get("/scan").text
-    assert "Sammelmodus" in page and "batch-ok" in page and "var BEEP = true" in page
+    assert "Sammelmodus" in page and "batch-ok" in page and 'data-beep="1"' in page
     client.post("/settings", data={"app_name": "KP Lager"})  # Checkbox fehlt = aus
-    assert "var BEEP = false" in client.get("/scan").text
+    assert 'data-beep="0"' in client.get("/scan").text

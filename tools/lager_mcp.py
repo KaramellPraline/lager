@@ -324,5 +324,134 @@ def inventory_finish(container: str) -> dict[str, Any]:
     return client().inventory_done(container)
 
 
+# --- Alltag (M56) ---------------------------------------------------------------------------
+
+
+@mcp.tool()
+def restock_item(ref: str, qty: int = 1, note: str = "") -> dict[str, Any]:
+    """Einlagern: Menge eines vorhandenen Teils erhöhen (Schlüssel nötig)."""
+    return client().put(ref, qty, note)
+
+
+@mcp.tool()
+def recent_activity(limit: int = 30, item: str = "") -> list[dict[str, Any]]:
+    """Verlauf: letzte Buchungen (neueste zuerst); mit item nur die eines Teils.
+    Einträge mit undoable=true lassen sich mit undo zurücknehmen."""
+    return client().events(limit, item)
+
+
+@mcp.tool()
+def undo(event_id: int | None = None) -> dict[str, Any]:
+    """Buchung rückgängig machen (Schlüssel nötig); ohne event_id die letzte."""
+    return client().undo(event_id)
+
+
+@mcp.tool()
+def lent_items() -> list[dict[str, Any]]:
+    """Was ist verliehen – an wen und seit wann."""
+    return client().lent()
+
+
+@mcp.tool()
+def lend_item(ref: str, to: str) -> dict[str, Any]:
+    """Teil/Werkzeug als verliehen markieren (Schlüssel nötig)."""
+    return client().lend(ref, to)
+
+
+@mcp.tool()
+def return_item(ref: str) -> dict[str, Any]:
+    """Verliehenes Teil ist zurück (Schlüssel nötig)."""
+    return client().give_back(ref)
+
+
+@mcp.tool()
+def list_withdrawals(limit: int = 50) -> list[dict[str, Any]]:
+    """Entnahmen (offene zuerst, mit days_left bis zur automatischen Bestätigung)."""
+    return client().withdrawals(limit)
+
+
+@mcp.tool()
+def cancel_withdrawal(withdrawal_id: int) -> dict[str, Any]:
+    """Offene Entnahme stornieren – Menge kommt zurück (Schlüssel nötig)."""
+    return client().cancel_withdrawal(withdrawal_id)
+
+
+@mcp.tool()
+def expiring_items(days: int = 30) -> dict[str, Any]:
+    """Abgelaufene (expired) und bald ablaufende (soon, innerhalb days) Teile."""
+    return client().expiring(days)
+
+
+@mcp.tool()
+def free_places() -> dict[str, Any]:
+    """Leere Boxen und Sortierkästen mit freien Fächern."""
+    return client().free_places()
+
+
+@mcp.tool()
+def suggest_place(type_key: str = "", material: str = "") -> list[dict[str, Any]]:
+    """Wohin damit? Behälter mit gleichartigen Teilen (Katalog-Typ aus list_types bzw. material
+    'fil'/'res'), sonst freie Plätze. Beste zuerst."""
+    return client().suggest_place(type_key, material)
+
+
+@mcp.tool()
+def label_queue() -> list[dict[str, Any]]:
+    """Etiketten, die in der D30-Warteschlange auf den Druck warten."""
+    return client().label_queue()
+
+
+@mcp.tool()
+def queue_labels(codes: list[str]) -> dict[str, Any]:
+    """Etiketten für Teile/Behälter (Codes) in die Warteschlange legen (Schlüssel nötig).
+    Gedruckt wird in der App unter Drucken."""
+    return client().queue_labels(codes)
+
+
+@mcp.tool()
+def filament_stock() -> list[dict[str, Any]]:
+    """Filament- und Harz-Teile mit Datenblatt (specs), Restgewicht und low=true wenn fast leer."""
+    return client().filament()
+
+
+@mcp.tool()
+def weigh_spool(ref: str, gross_g: float) -> dict[str, Any]:
+    """Spule/Flasche gewogen (Brutto in g): Rest wird berechnet, fast leer → Einkaufsliste."""
+    return client().weigh(ref, gross_g)
+
+
+# --- Vorlagen (Prompts) -----------------------------------------------------------------------
+
+
+@mcp.prompt()
+def where_is(thing: str) -> str:
+    """Wo liegt etwas? Sucht und nennt Ort, Menge und Code."""
+    return (
+        f"Finde '{thing}' im KP Lager: nutze search (bei keinem Treffer Synonyme/Teilwörter), "
+        "nenne je Treffer Ort (path), Menge und Code. Ist es verliehen, sag an wen."
+    )
+
+
+@mcp.prompt()
+def put_away(description: str) -> str:
+    """Neues Teil einsortieren: Typ bestimmen, Platz vorschlagen, nach Bestätigung anlegen."""
+    return (
+        f"Ich will einlagern: {description}. Bestimme mit list_types/get_schema den passenden "
+        "Katalog-Typ und die Felder, prüfe mit search auf Dubletten (dann restock_item), "
+        "schlage mit suggest_place einen Ort vor und lege erst nach meiner Bestätigung mit "
+        "add_item an. Danach queue_labels für das neue Etikett."
+    )
+
+
+@mcp.prompt()
+def weekly_check() -> str:
+    """Wochen-Check: Nachkauf, Ablauf, Verliehenes, offene Entnahmen, Etiketten."""
+    return (
+        "Mach den Wochen-Check im KP Lager: overview, shopping_list, expiring_items, lent_items, "
+        "list_withdrawals (nur offene), label_queue und filament_stock (low). Fasse kurz in "
+        "Stichpunkten zusammen, was zu tun ist – nichts ändern."
+    )
+
+
 if __name__ == "__main__":
     mcp.run()

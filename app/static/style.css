@@ -87,7 +87,7 @@ main { padding: 16px; max-width: 1200px; margin: 0 auto; }
 }
 
 /* Untere Navigation (Handy) */
-.bottomnav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(6, 1fr);
+.bottomnav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
   background: var(--surface); border-top: 1px solid var(--line);
   height: calc(var(--nav-h) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); }
 .bottomnav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
@@ -172,7 +172,11 @@ small { font-size: 12px; }
 .compact { font-size: 14px; } .compact .list li > a { padding: 7px 14px; } .compact .item { padding: 4px 8px 4px 14px; }
 .qty-ctl { display: flex; align-items: center; gap: 4px; }
 .qty-ctl button { width: 44px; min-height: 44px; padding: 0; }
-.qty { min-width: 3.5ch; text-align: center; font: 500 15px var(--font-mono); }
+.qty { min-width: 3.5ch; max-width: 8ch; text-align: center; font: 500 15px var(--font-mono);
+  display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.qty b { font-weight: 500; }
+.qty small { font: 400 11px var(--font-ui); color: var(--sub); max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qty.empty { color: var(--critical); } .qty.hint { font-weight: 400; color: var(--sub); font-size: 13px; }
 .kids-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
 .kids-grid a { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl); padding: 14px 16px;
@@ -234,7 +238,23 @@ input.too-long { border-color: var(--critical); }
 .seg button, .seg a { flex: 1; border: none; border-radius: 999px; text-align: center; padding: 10px; color: var(--fg);
   text-decoration: none; font-weight: 500; font-size: 13px; background: transparent; }
 .seg .active { background: var(--accent); color: var(--accent-fg); }
-#cam { width: 100%; max-height: 55vh; border-radius: var(--r-xl); background: #000; object-fit: cover; }
+.cam-box { position: relative; width: min(100%, 420px); aspect-ratio: 1 / 1; margin: 0 auto; border-radius: var(--r-xl); overflow: hidden; background: #000; touch-action: manipulation; cursor: crosshair; }
+#cam { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cam-frame { position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 3px var(--accent); pointer-events: none; }
+.cam-ring { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; border: 2px solid #fff; border-radius: 50%; pointer-events: none; animation: cam-ring .7s ease-out forwards; }
+@keyframes cam-ring { from { transform: scale(1.6); opacity: 1; } to { transform: scale(.9); opacity: 0; } }
+.cam-state { position: absolute; inset: auto 0 12px; margin: 0; text-align: center; color: #fff; font-size: 13px; pointer-events: none; }
+.cam-box[data-state="ready"] .cam-state { display: none; }
+.cam-box.hit .cam-frame { animation: cam-hit .45s ease-out; }
+.cam-box.miss .cam-frame { animation: cam-miss .6s ease-out; }
+@keyframes cam-hit { from { box-shadow: inset 0 0 0 10px var(--ok, #3fb950); } to { box-shadow: inset 0 0 0 3px var(--accent); } }
+@keyframes cam-miss { from { box-shadow: inset 0 0 0 10px var(--critical, #f85149); } to { box-shadow: inset 0 0 0 3px var(--accent); } }
+.cam-tools { display: flex; align-items: center; justify-content: center; gap: 12px; width: min(100%, 420px); margin: 8px auto 0; }
+.cam-tools .icon-btn { min-width: 44px; min-height: 44px; border-radius: 999px; }
+.cam-tools .icon-btn.active { background: var(--accent); color: var(--accent-fg); }
+.cam-zoom { display: flex; align-items: center; gap: 6px; flex: 1; }
+.cam-zoom input { flex: 1; }
+.cam-zoom:has(input[hidden]) { display: none; }
 .mic.recording { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 
 /* Schnellauswahl Wohin */
@@ -363,7 +383,7 @@ dd.bad, .bad { color: var(--danger, #e5484d); }
 .more-btn { display: block; width: 100%; margin-top: 8px; min-height: 44px; }
 
 /* Anlegen (Katalog), Einsatz-Assistent, Baum – Desktop zuerst */
-.neu { display: grid; grid-template-columns: 1fr; gap: 20px; align-items: start; }
+.neu { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
 .neu-types { display: flex; flex-direction: column; gap: 4px; }
 .neu-types h3 { margin: 14px 0 4px; font: 12px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--sub); }
 .neu-types ul { list-style: none; margin: 0; padding: 0; }
@@ -591,8 +611,9 @@ details.fold details { margin: 8px 0 0; }
 .keep { color: var(--sub); }
 .frow > .nf.unit-f { flex: 0 1 110px; }
 /* Typ-/Art-Auswahl: am Handy nur „Typ: … ändern“ + Chips, Liste bei Bedarf */
-.typ-bar { display: flex; flex-direction: column; gap: 8px; }
-.typ-bar .typ-change { justify-content: flex-start; width: 100%; font-size: 14px; }
+.typ-bar { display: flex; flex-direction: column; gap: 8px; min-width: 0; max-width: 100%; }
+.typ-bar .typ-change { justify-content: flex-start; width: 100%; box-sizing: border-box; min-width: 0; font-size: 14px; }
+.typ-bar .typ-change b, .typ-bar .typ-change strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .typ-bar .typ-change .meta { margin-left: auto; }
 .typ-bar .quick-types { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
 .typ-bar .quick-types .chip { flex: none; text-decoration: none; color: var(--fg); }
@@ -614,3 +635,12 @@ dl.specs { grid-template-columns: minmax(0, 1fr) minmax(0, auto); }
 dl.specs dd { overflow-wrap: anywhere; }
 dl.specs dd.wrap { grid-column: 1 / -1; text-align: left; color: var(--sub); font-size: 13px; margin-top: -2px; }
 #typ-liste, #art-liste { scroll-margin-top: 72px; }
+
+/* 2.2: Teile-Zeilen am Handy – Name bekommt Platz, Stepper kompakt, Einheit unter der Zahl */
+@media (max-width: 599px) {
+  .item { gap: 4px; padding-left: 14px; }
+  .item .name { hyphens: manual; -webkit-hyphens: manual; overflow-wrap: anywhere; line-height: 1.25; }
+  .qty-ctl { gap: 0; }
+  .qty-ctl button { width: 38px; }
+  .item .qa-more { padding: 6px 2px; }
+}

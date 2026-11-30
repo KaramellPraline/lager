@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Scannen · {{ APP_NAME }}{% endblock %}
 {% block content %}
+<div id="scan-root" data-project="{{ project.id if project else '' }}" data-beep="{{ '0' if P.scan_beep == '0' else '1' }}" hidden></div>
 <h1>Scannen</h1>
 {% if project %}<p class="msg">{{ icon('content.project', size='sm') }} Projekt <a href="/projekte/{{ project.id }}"><b>{{ project.name }}</b></a>: gescannte Teile werden eingesammelt und entnommen.</p>{% endif %}
 <div class="seg" role="tablist">
@@ -11,8 +12,15 @@
 </div>
 <div id="take-qty" class="add-item" hidden><label style="flex:1">Menge je Scan <input id="take-n" value="1" inputmode="numeric"></label></div>
 <p class="meta" id="hint">QR-Code ins Bild halten – öffnet Behälter oder Teil.</p>
+<p class="meta" id="focus-hint">Nur das Quadrat zählt · aufs Bild tippen = dorthin scharfstellen · spiegelt es: Licht an oder schräg halten.</p>
 <div id="target" class="carry" hidden><span>Ziel: <b id="target-name"></b></span><button type="button" id="target-clear">Anderes Ziel</button></div>
-<video id="cam" playsinline muted></video>
+<div id="cam-box" class="cam-box"><video id="cam" playsinline muted></video><div class="cam-frame" aria-hidden="true"></div><div id="cam-ring" class="cam-ring" hidden></div>
+  <p id="cam-state" class="cam-state">Kamera startet …</p></div>
+<div id="cam-tools" class="cam-tools" hidden>
+  <button type="button" id="cam-torch" class="icon-btn" aria-label="Licht" aria-pressed="false" hidden>{{ icon('action.torch') }}</button>
+  <label class="cam-zoom">{{ icon('action.zoom', size='sm') }}<input type="range" id="cam-zoom" min="1" max="2" step="0.1" value="1" aria-label="Zoom" hidden></label>
+  <button type="button" id="cam-switch" class="icon-btn" aria-label="Kamera wechseln" hidden>{{ icon('action.camera-switch') }}</button>
+</div>
 <p id="cam-error" class="msg" hidden>Kamera nicht verfügbar – sie braucht HTTPS (https://lager.home.lan). Code unten eintippen geht immer.</p>
 <form id="manual" class="add-item">
   <input id="manual-code" placeholder="Code eintippen, z. B. EUR-001" autocapitalize="characters">
@@ -28,245 +36,6 @@
 </section>
 <ul class="list" id="log"></ul>
 
-<script src="/static/jsQR.js"></script>
-<script>
-(function () {
-  "use strict";
-  var project = {{ project.id if project else 'null' }};
-  var mode = project ? "project" : "open", target = null, last = "", lastAt = 0;
-  var video = document.getElementById("cam"), log = document.getElementById("log");
-  var hint = document.getElementById("hint");
-  var canvas = document.createElement("canvas"), ctx = canvas.getContext("2d", { willReadFrequently: true });
-  var detector = ("BarcodeDetector" in window) ? new BarcodeDetector({ formats: ["qr_code"] }) : null;
-  var putBtn = document.querySelector('.seg button[data-mode="put"]');
-  var pending = [];  // Sammelmodus: [{code, name, isNew}]
-
-  // Piepton (WebAudio): braucht einen ersten Tipp auf die Seite, dann jederzeit
-  var BEEP = {{ 'false' if P.scan_beep == '0' else 'true' }}, actx = null;
-  function unlock() {
-    if (!BEEP) return;
-    try {
-      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
-      if (actx.state === "suspended") actx.resume();
-    } catch (e) { BEEP = false; }
-  }
-  document.addEventListener("pointerdown", unlock);
-  function beep(ok) {
-    unlock();
-    if (!BEEP || !actx) return;
-    var tones = ok ? [[1400, 0, 0.09]] : [[320, 0, 0.12], [320, 0.18, 0.12]];
-    tones.forEach(function (t) {
-      var o = actx.createOscillator(), g = actx.createGain(), at = actx.currentTime + t[1];
-      o.frequency.value = t[0];
-      g.gain.setValueAtTime(0.0001, at);
-      g.gain.exponentialRampToValueAtTime(0.3, at + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, at + t[2]);
-      o.connect(g); g.connect(actx.destination);
-      o.start(at); o.stop(at + t[2] + 0.02);
-    });
-  }
-
-  function codeOf(text) {
-    var m = /\/C\/([A-Z0-9-]+)\s*$/i.exec(text.trim());
-    return (m ? m[1] : text.trim()).toUpperCase();
-  }
-  function note(text, ok, undo, cancel) {
-    var li = document.createElement("li");
-    li.className = "item";
-    li.innerHTML = '<span class="ic ' + (ok ? 'tone-ok">check_circle' : 'tone-critical">error') +
-      '</span><span class="name"></span>';
-    li.querySelector(".name").textContent = text;
-    if (undo) {
-      var b = document.createElement("button");
-      b.innerHTML = '<span class="ic">undo</span>';
-      b.setAttribute("aria-label", "Rückgängig");
-      b.onclick = function () {
-        fetch("/undo/" + undo, { method: "POST" }).then(function () { li.classList.add("undone"); b.remove(); });
-      };
-      li.appendChild(b);
-    }
-    if (cancel) {
-      var c = document.createElement("button");
-      c.textContent = "Stornieren";
-      c.onclick = function () {
-        fetch("/withdrawals/" + cancel + "/cancel", { method: "POST" }).then(function () { li.classList.add("undone"); c.remove(); });
-      };
-      li.appendChild(c);
-    }
-    log.prepend(li);
-    beep(ok);
-    if (navigator.vibrate) navigator.vibrate(ok ? 60 : [60, 60, 60]);
-  }
-  function setTarget(t) {
-    target = t;
-    document.getElementById("target").hidden = !t;
-    if (t) document.getElementById("target-name").textContent = t.name + " (" + t.code + ")";
-    document.getElementById("take-qty").hidden = mode !== "take";
-    document.getElementById("batch").hidden = mode !== "batch";
-    putBtn.textContent = mode === "batch" ? "Einräumen · Sammeln" : "Einräumen";
-    save();
-    if (mode === "batch") {
-      hint.textContent = t ? "Beliebig viele Teile oder Kisten scannen, dann „Bestätigen“."
-                           : "Sammelmodus: zuerst die Überkategorie (Ziel-Behälter) scannen.";
-      return;
-    }
-    hint.textContent = {
-      open: "QR-Code ins Bild halten – öffnet Behälter oder Teil.",
-      take: "Teil scannen – wird entnommen, nach 7 Tagen bestätigt, bis dahin stornierbar.",
-      project: "Teile der Sammelliste scannen – sie werden eingesammelt."
-    }[mode] || (t ? "Jetzt Teile oder Kisten scannen – sie landen in „" + t.name + "“."
-                   : "Zuerst den Ziel-Behälter scannen.");
-  }
-  function handle(code) {
-    var now = Date.now();
-    if (code === last && now - lastAt < 2500) return;
-    last = code; lastAt = now;
-    if (mode === "open") {
-      beep(true);
-      setTimeout(function () { location.href = "/C/" + encodeURIComponent(code); }, 150);
-      return;
-    }
-    if (mode === "batch" && target) { collect(code); return; }
-    if (mode === "take" || mode === "project") {
-      var f = new FormData();
-      f.append("code", code);
-      if (mode === "take") f.append("qty", document.getElementById("take-n").value || "1");
-      fetch(mode === "take" ? "/api/take" : "/api/projects/" + project + "/gather", { method: "POST", body: f })
-        .then(function (r) { return r.json(); })
-        .then(function (d) { note(d.msg, d.ok, null, d.cancel); });
-      return;
-    }
-    if (!target) {
-      fetch("/api/code/" + encodeURIComponent(code)).then(function (r) { return r.json(); }).then(function (d) {
-        if (d.type === "container") { setTarget(d); note("Ziel: " + d.name, true); }
-        else note(code + ": erst einen Behälter als Ziel scannen", false);
-      });
-      return;
-    }
-    if (code === target.code) return;
-    var form = new FormData();
-    form.append("code", code); form.append("target", target.code);
-    fetch("/api/move", { method: "POST", body: form }).then(function (r) { return r.json(); })
-      .then(function (d) { note(d.msg, d.ok, d.undo); });
-  }
-  // --- Sammelmodus -------------------------------------------------------------
-  function save() {
-    try {
-      if (mode === "batch") sessionStorage.setItem("scan-batch", JSON.stringify({ target: target, pending: pending }));
-      else sessionStorage.removeItem("scan-batch");
-    } catch (e) { /* ohne Speicher geht es auch */ }
-  }
-  function render() {
-    var ul = document.getElementById("batch-list");
-    ul.innerHTML = "";
-    pending.forEach(function (p, i) {
-      var li = document.createElement("li");
-      li.className = "item";
-      if (p.isNew) {
-        var inp = document.createElement("input");
-        inp.placeholder = "Name für " + p.code;
-        inp.value = p.name;
-        inp.setAttribute("aria-label", "Name für " + p.code);
-        inp.oninput = function () { p.name = inp.value; save(); };
-        li.appendChild(inp);
-      } else {
-        var n = document.createElement("span");
-        n.className = "name";
-        n.textContent = p.name + " · " + p.code;
-        li.appendChild(n);
-      }
-      var x = document.createElement("button");
-      x.type = "button";
-      x.innerHTML = '<span class="ic">close</span>';
-      x.setAttribute("aria-label", p.code + " aus der Liste nehmen");
-      x.onclick = function () { pending.splice(i, 1); render(); };
-      li.appendChild(x);
-      ul.appendChild(li);
-    });
-    document.getElementById("batch-count").textContent = pending.length + " erfasst";
-    save();
-  }
-  function collect(code) {
-    if (code === target.code) return;
-    if (pending.some(function (p) { return p.code === code; })) { note(code + " ist schon in der Liste", false); return; }
-    fetch("/api/code/" + encodeURIComponent(code)).then(function (r) { return r.json(); }).then(function (d) {
-      if (d.type === "item" || d.type === "container") {
-        pending.push({ code: d.code, name: d.name, isNew: false });
-      } else if (["ART", "FIL", "RES"].indexOf(d.prefix) >= 0) {
-        pending.push({ code: d.code, name: "", isNew: true });
-      } else { note(code + " ist noch nicht angelegt", false); return; }
-      render(); beep(true);
-      if (navigator.vibrate) navigator.vibrate(40);
-    });
-  }
-  function startBatch() {
-    document.querySelectorAll(".seg button").forEach(function (x) { x.classList.toggle("active", x === putBtn); });
-    mode = "batch"; pending = []; render(); setTarget(null);
-  }
-  putBtn.addEventListener("dblclick", function (e) { e.preventDefault(); startBatch(); });
-  document.getElementById("batch-cancel").onclick = function () {
-    if (!pending.length || confirm("Sammelliste verwerfen?")) { pending = []; render(); setTarget(null); }
-  };
-  document.getElementById("batch-ok").onclick = function () {
-    if (!target) { note("Zuerst die Überkategorie scannen", false); return; }
-    var missing = pending.filter(function (p) { return p.isNew && !p.name.trim(); });
-    if (missing.length) { note("Name fehlt für " + missing[0].code, false); return; }
-    if (!pending.length) { note("Noch nichts gescannt", false); return; }
-    var btn = this; btn.disabled = true;
-    fetch("/api/move-batch", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ target: target.code, entries: pending })
-    }).then(function (r) { return r.json(); }).then(function (d) {
-      (d.results || []).filter(function (r) { return !r.ok; }).forEach(function (r) { note(r.code + ": " + r.msg, false); });
-      note(d.msg, d.ok);
-      pending = []; render(); setTarget(null);
-    }).finally(function () { btn.disabled = false; });
-  };
-
-  function tick() {
-    if (video.readyState >= 2) {
-      if (detector) {
-        detector.detect(video).then(function (codes) { if (codes.length) handle(codeOf(codes[0].rawValue)); });
-      } else if (window.jsQR) {
-        canvas.width = video.videoWidth; canvas.height = video.videoHeight;
-        ctx.drawImage(video, 0, 0);
-        var img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        var hit = jsQR(img.data, img.width, img.height, { inversionAttempts: "dontInvert" });
-        if (hit) handle(codeOf(hit.data));
-      }
-    }
-    setTimeout(tick, 250);
-  }
-
-  document.querySelectorAll(".seg button").forEach(function (b) {
-    b.onclick = function () {
-      if (mode === "batch" && b === putBtn) return;  // zweiter Tipp des Doppeltipps
-      if (mode === "batch" && pending.length && !confirm("Sammelliste verwerfen?")) return;
-      document.querySelectorAll(".seg button").forEach(function (x) { x.classList.remove("active"); });
-      b.classList.add("active"); mode = b.dataset.mode; pending = []; setTarget(null);
-    };
-  });
-  var saved = null;
-  try { saved = JSON.parse(sessionStorage.getItem("scan-batch") || "null"); } catch (e) { saved = null; }
-  if (saved && !project) {
-    startBatch(); pending = saved.pending || []; render(); setTarget(saved.target);
-  } else {
-    setTarget(null);
-  }
-  document.getElementById("target-clear").onclick = function () { setTarget(null); };
-  document.getElementById("manual").onsubmit = function (e) {
-    e.preventDefault();
-    var v = document.getElementById("manual-code").value;
-    if (v) { last = ""; handle(codeOf(v)); document.getElementById("manual-code").value = ""; }
-  };
-
-  if (navigator.mediaDevices && window.isSecureContext) {
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
-      .then(function (s) { video.srcObject = s; video.play(); tick(); })
-      .catch(function () { document.getElementById("cam-error").hidden = false; video.hidden = true; });
-  } else {
-    document.getElementById("cam-error").hidden = false; video.hidden = true;
-  }
-})();
-</script>
+<script src="/static/qrscan.js?v={{ ASSET_V }}"></script>
+<script src="/static/scan-page.js?v={{ ASSET_V }}"></script>
 {% endblock %}

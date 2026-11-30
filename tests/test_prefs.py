@@ -63,7 +63,7 @@ def test_quick_parse_off_and_default_unit(client: TestClient) -> None:
     box = node_of(client.post("/containers", data={"name": "Box", "kind": "kiste"}))
     save(client, default_unit="Stk")
     r = client.post(f"/n/{box}/items", data={"name": "Kabel", "qty": "4"})
-    assert "4 Stk" in r.text
+    assert "<b>4</b><small>Stk</small>" in r.text
     save(client, quick_parse="")
     r = client.post(f"/n/{box}/items", data={"name": "3 Rollen Lötzinn"})
     assert "„3 Rollen Lötzinn“ eingelagert" in r.text
