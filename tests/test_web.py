@@ -31,7 +31,7 @@ def test_add_take_put_item(client: TestClient) -> None:
     assert "„Lötzinn“ eingelagert" in r.text
     item = int(re.search(r'id="item-(\d+)"', r.text).group(1))  # type: ignore[union-attr]
     r = client.post(f"/items/{item}/qty", data={"delta": "-1"})
-    assert '<span class="qty ">1' in r.text
+    assert '<span class="qty "><b>1</b>' in r.text
     r = client.post(f"/items/{item}/qty", data={"delta": "-1"})
     assert "disabled" in r.text  # Minus-Knopf bei 0 aus
     r = client.post(f"/items/{item}/qty", data={"delta": "-1"}, headers={"referer": f"/n/{box}"})

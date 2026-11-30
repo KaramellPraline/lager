@@ -6,7 +6,7 @@
   <span class="qty-ctl">
     <button hx-post="/items/{{ i.id }}/qty" hx-vals='{"delta": -1}' hx-target="#item-{{ i.id }}"
             hx-swap="outerHTML" {% if i.qty == 0 %}disabled{% endif %} aria-label="Eins entnehmen">−</button>
-    <span class="qty {% if i.qty == 0 %}empty{% endif %}">{{ i.qty }}{% if i.unit %} {{ i.unit }}{% endif %}</span>
+    <span class="qty {% if i.qty == 0 %}empty{% endif %}"><b>{{ i.qty }}</b>{% if i.unit %}<small>{{ i.unit }}</small>{% endif %}</span>
     <button hx-post="/items/{{ i.id }}/qty" hx-vals='{"delta": 1}' hx-target="#item-{{ i.id }}"
             hx-swap="outerHTML" aria-label="Eins einlagern">+</button>
   </span>

@@ -35,7 +35,7 @@ def test_quick_add_and_undo(client: TestClient) -> None:
     b = box(client)
     r = client.post(f"/n/{b}/items", data={"name": "3 Rollen Lötzinn"})
     assert "„Lötzinn“ eingelagert" in r.text and "Rückgängig" in r.text
-    assert "3 Rollen" in r.text
+    assert "<b>3</b><small>Rollen</small>" in r.text
     undo = re.search(r'action="/undo/(\d+)"', r.text).group(1)  # type: ignore[union-attr]
     r = client.post(f"/undo/{undo}", headers={"referer": f"/n/{b}"})
     assert "wieder entfernt" in r.text and item_ids(r.text) == []
