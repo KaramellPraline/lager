@@ -1,6 +1,7 @@
 """REST-API › Bestand: Suche, Teile und Behälter lesen/anlegen/ändern, Entnehmen,
 Umlagern, Massenaktionen, Typen, Baum, Überblick und Notiz-/Pinout-Karten."""
 
+from datetime import date
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
@@ -84,6 +85,17 @@ class Move(BaseModel):
     container: str
 
 
+def _iso_day(raw: str) -> str | None:
+    """ISO-Datum prüfen; leer = Feld löschen."""
+    raw = raw.strip()
+    if not raw:
+        return None
+    try:
+        return date.fromisoformat(raw).isoformat()
+    except ValueError:
+        raise HTTPException(400, f"Datum im Format JJJJ-MM-TT erwartet, nicht „{raw}“") from None
+
+
 class ItemPatch(BaseModel):
     name: str | None = None
     full_name: str | None = None
@@ -99,6 +111,8 @@ class ItemPatch(BaseModel):
     price: float | None = None  # Stückpreis in Euro
     on_list: bool | None = None  # auf die Einkaufsliste
     archived: bool | None = None
+    expires: str | None = None  # haltbar bis, ISO-Datum (JJJJ-MM-TT), "" = keins
+    opened: str | None = None  # geöffnet am, ISO-Datum, "" = nicht geöffnet
     ctype: str | None = None  # Typ-Schlüssel (GET /types/catalog), "" = Typ entfernen
     fields: dict[str, str] | None = None  # Felder des Typs; mit rename=true Name neu bilden
     rename: bool = False
@@ -351,6 +365,9 @@ def register(router: APIRouter) -> None:
         for flag in ("on_list", "archived"):
             if flag in data:
                 data[flag] = int(data[flag])
+        for day in ("expires", "opened"):
+            if day in data:
+                data[day] = _iso_day(data[day])
         try:
             if data:
                 repo.update_item(conn, item["id"], **data)
