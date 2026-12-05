@@ -34,10 +34,10 @@ Vorwissen weiterarbeiten kann.
 |---|---|
 | App-Start, Routen | `app/main.py`, `app/web/app.py` (`create_app`), `app/web/shared.py` (Templates, `redirect`, `Ctx`), `app/web/routes/<bereich>.py` (bestand, teile, sortiment, hinzufuegen, katalog, scan, drucken, drucken_a4, einkauf, werkstatt, system), `app/api/` (REST, je Bereich) – Karte in `docs/ARCHITECTURE.md` |
 | Datenzugriff | `app/db.py` (Verbindung, Migrationen), `app/repo.py` (Behälter/Teile), `app/codes.py` (Code-Schema), `app/kinds.py` (Behälterarten) |
-| Anlegen | `app/catalog.py` (Teile-Typen, Namensvorlagen), `app/choices.py` (Auswahllisten Filament/Harz), `app/quick.py` (Schnelleingabe-Parser), `app/creation.py` (API/MCP), `app/importer.py` |
+| Anlegen | `app/catalog/` (Teile-Typen, Namensvorlagen), `app/choices.py` (Auswahllisten Filament/Harz), `app/quick.py` (Schnelleingabe-Parser), `app/creation.py` (API/MCP), `app/importer.py` |
 | Etiketten | `app/labels.py` (Listen, Layout je Typ), `app/a4.py` + `app/web/routes/drucken_a4.py` (A4), `app/labelimg.py` (Bild 320×96), `app/d30.py` (Bluetooth-Druck) |
 | Sortierkasten | `app/kasten.py`, `cad/norb_bins.py`, `cad/bin_params.json` |
-| Material | `app/materials.py`, `app/dryer.py`, `app/slicer.py`, `app/vision.py`, `app/value.py` |
+| Material | `app/materials.py`, `app/dryer.py`, `app/slicer.py`, `app/value.py` |
 | Betrieb | `app/scheduler.py` (Backup täglich), `app/backup.py`, `app/status.py`, `app/config.py` |
 | Oberfläche | `app/templates/`, `app/static/app.js`, `app/static/style.css` (Design „Crimson Night Core“) |
 | Schnittstellen | `tools/lager_client.py`, `tools/lager_cli.py`, `tools/lager_mcp.py` |
@@ -67,7 +67,7 @@ Funktioniert vollständig für alles außer Hardware:
 
 ## Typische Aufgaben
 
-- **Neuen Teile-Typ im Katalog:** in `app/catalog.py` eine `Type(...)` ergänzen (Felder als `F(key, label, "opt1|opt2")`,
+- **Neuen Teile-Typ im Katalog:** in `app/catalog/data_2_1.py` eine `Type(...)` ergänzen (Felder als `F(key, label, "opt1|opt2")`,
   Namensvorlage in `parts`). `tests/test_katalog.py::test_every_type_is_usable` prüft sie automatisch.
 - **Neue Behälterart:** in der App unter Behälter → „Neue Art …“ (dynamisch) oder fest in `app/kinds.py` (`BUILTIN`).
 - **Neues Feld/Tabelle:** Migration `app/migrations/NNN_name.sql`, dann `repo.py`, Routen, Template, Test.

@@ -14,8 +14,8 @@ Suchen und Umlagern im Heimnetz (LAN). Alles läuft lokal, ohne Cloud und ohne e
 | Bereich | Was es kann |
 |---|---|
 | Behälter & Teile | Baum aus Räumen, Regalen, Boxen, Sortierkästen, Einsätzen und Fächern; Teile mit Menge, Einheit, Tags, Fotos, Mindestbestand, Preis |
-| Anlegen | Schnelleingabe auf der Startseite · **Katalog** (`/neu`, ~55 Teile-Typen mit Auswahlfeldern) · **Einsatz-Assistent** (`/neu/bin`) · Spracheingabe · Foto-Erkennung (lokale KI) |
-| Übersicht | Aufklappbarer Baum (`/baum`, Startseite), Suche mit Tippfehlern/Synonymen, Freie Plätze, Verlauf, Rückgängig |
+| Anlegen | **Katalog** (`/neu`, ~55 Teile-Typen mit Auswahlfeldern) · **Einsatz-Assistent** (`/neu/bin`) · Behälter (`/neu/behaelter`) |
+| Übersicht | Bestandsbrowser (Startseite), aufklappbarer Baum (`/baum`), Suche mit Tippfehlern/Synonymen, Freie Plätze, Verlauf, Rückgängig |
 | Etiketten | Code-Schema `PRÄFIX-NNN`, QR, **D30-Direktdruck** (40×12 mm, dreizeiliges Standardlayout), **A4-Warteschlange** (Seiten-, Box-, Inhaltsetiketten, Rot, Netzwerkdrucker), Bin-Druckdatei |
 | Sortierkästen | Modell Kistenberg NORB16 (5×7), Einsätze X×Y mit Fächern, Draufsicht, parametrischer Bin-Generator (`cad/`) |
 | 3D-Druck & Material | Filament/Harz mit Datenblatt, Restmenge per Wägung, Trockner-Programme + Scan-Ablauf, Slicer-Import (Creality Print/Orca/Cura) |
@@ -84,8 +84,8 @@ data/           Laufzeitdaten (SQLite, Fotos, Backups) – nicht im Repository
 
 ## Hardware-abhängige Teile
 
-Diese Funktionen brauchen den Server-PC mit Bluetooth bzw. lokale KI und sind in der Cloud/CI nur
-über Mocks getestet:
+Diese Funktionen brauchen Bluetooth bzw. die CAD-Abhängigkeiten; Hardware ist in der Cloud/CI nur
+über Mocks testbar:
 
 - **D30-Direktdruck** (Bluetooth-Seriell/COM oder BLE; Paket `bleak`/`pyserial`) – `app/d30.py`
 - **CAD** (`cad/norb_bins.py`, build123d) – nur mit `uv sync --group cad`
