@@ -1,17 +1,33 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
 # KP Lager (Repo: sortiersystem)
 
 Zweck: Selbst gehostetes Lagersystem; QR-Code auf Behälter → Handy-Browser zeigt Inhalt, Einlagern/Entnehmen/Suchen im LAN.
-Stack: Python ≥3.12, FastAPI, Jinja2 + HTMX (vendored, kein JS-Build), SQLite (stdlib `sqlite3`, kein ORM, FTS5), segno (QR), Pillow, uv. Betrieb: Docker Compose (App + Caddy HTTPS), Host noch offen.
+Stack: Python ≥3.12, FastAPI, Jinja2 + HTMX (vendored, kein JS-Build), SQLite (stdlib `sqlite3`, kein ORM, FTS5), segno (QR), Pillow, uv. Betrieb: Docker; produktiv auf `infra` (App) mit Caddy auf kp-pi3, https://lager.home.lan (Details `docs/STATUS.md`).
 
 ## Befehle
+- Setup: `uv sync --group dev --group mcp` (wie CI)
 - Run (dev): `uv run uvicorn app.main:app --reload --port 8000` (Daten in `./data`)
 - Bins (3D-Druck): `uv run --group cad python cad/norb_bins.py 2x1 --div 3x1` (siehe `docs/NORB16.md`)
 - Test: `uv run python -m pytest -q --ignore=tests/test_cad.py` (CAD-Tests: `uv sync --group cad`, dann `tests/test_cad.py`)
+- Einzeltest: `uv run python -m pytest tests/test_katalog.py::test_every_type_is_usable -q` (oder `-k <muster>`)
+- Testinstanz ohne Login: `LAGER_DATA_DIR=/tmp/lager LAGER_AUTH=0 LAGER_AUTO_BACKUP=0 LAGER_D30=0 uv run uvicorn app.main:app --port 8000`
 - Lint/Typecheck: `uv run ruff check . && uv run ruff format --check . && uv run mypy app`
 - API/CLI/MCP: REST `/api/v1` (Lesen offen oder per Einstellung nur mit Schlüssel, Schreiben mit Schreib-Schlüssel aus Einstellungen › Anbindungen, siehe `docs/API.md`); `uv run python tools/lager_cli.py suche lötzinn`; MCP: `uv run --group mcp python tools/lager_mcp.py` (Vorlage `docs/mcp.example.json`)
 - Deploy: `cd deploy && docker compose up -d --build` (siehe `deploy/README.md`); Windows nur Client: `windows/build.ps1` (siehe `docs/WINDOWS.md`); Server nur Docker
 - Backup: `python -m app.backup [ziel] [tage]`
 - Release: `uv run python tools/release.py bump X.Y.Z`, CHANGELOG.md ausfüllen, Tag `vX.Y.Z` pushen (siehe `docs/RELEASE.md`, Installation `docs/INSTALL.md`)
+
+## Architektur
+- Ein FastAPI-Prozess, HTML per Jinja2/HTMX, eine SQLite-Datei. `app/main.py` → `app/web/app.py: create_app(settings)`.
+- Fachlogik in `app/<thema>.py`; Oberfläche (`app/web/routes/<bereich>.py`) und REST (`app/api/`) setzen darauf auf. CLI und MCP (`tools/`) sprechen nur `/api/v1`. Routen-Karte: `docs/ARCHITECTURE.md`.
+- Routenmodule: `register(app, ctx)`; Reihenfolge in `app/web/routes/__init__.py: ROUTES`, bei gleichem Pfad gewinnt die erste.
+- DB: eine Verbindung pro Request (`conn: Conn`, `app/deps.py`). `db.connect` spielt Migrationen ein und synchronisiert die Behälterarten; `get_conn` bestätigt fällige Entnahmen.
+- Datenmodell: Baum aus `container`, jedes `item` hängt an genau einem Knoten, Änderungen stehen in `event` (Verlauf, Rückgängig).
+- Anlegen und Bearbeiten teilen sich Formulare (`app/web/formen.py`, Speichern in `app/teilform.py`).
+- Tests: Fixture `client` (`tests/conftest.py`) mit Temp-Datenverzeichnis, ohne Login.
 
 ## Anmeldung
 - Login ist Standard (`LAGER_AUTH=1`, erster Aufruf `/einrichten`); `Settings(auth=False)` im Dataclass, damit Tests ohne Login laufen. Modell: `docs/SICHERHEIT.md` (`app/auth.py`, `app/web/guard.py`).
@@ -29,8 +45,7 @@ Stack: Python ≥3.12, FastAPI, Jinja2 + HTMX (vendored, kein JS-Build), SQLite 
 - Schema-Änderungen nur als nummerierte SQL-Dateien in `app/migrations/`.
 - Keine externen CDNs (läuft offline im LAN).
 
-Neu (2026-11): Katalog `/neu` (`app/catalog/`), Einsatz-Assistent `/neu/bin`, Baum `/baum`, D30-Direktdruck (`app/d30.py`, Env `LAGER_D30*`), Trockner-Scan, Filament/Harz-Dropdowns (`app/choices.py`). Hinzufügen: Katalog (Favoriten, Auto-Tags, Live-Etikett, Varianten-Reihe, Pflichtfelder; auch Filament, Harz, Netzteil, Kabel, PPE, Norb16-Bin), Behälter (`/neu/behaelter`). Druck-Agent: eigenes Repo `kp-print-agent`. Typen am Teil (`item.ctype`/`cfields`, `app/sortiment.py`, `/sortiment`), Offline-App (`app/static/sw.js`). Scanner: `app/static/qrscan.js` (+ `qrworker.js`, `scan-page.js`). 3D-Druck: nur Filament als Teil (keine Drucker-/CFS-Anbindung).
-Cloud/CI: Hardware (D30-Bluetooth) ist nur gemockt testbar; Rest läuft überall. Einstieg: `docs/DEVELOPMENT.md`. Code-Ort: Routen je Bereich in `app/web/routes/<bereich>.py`, REST in `app/api/`, Karte in `docs/ARCHITECTURE.md`.
+Druck-Agent: eigenes Repo `kp-print-agent`. 3D-Druck: nur Filament als Teil (keine Drucker-/CFS-Anbindung). Cloud/CI: Hardware (D30-Bluetooth) ist nur gemockt testbar; Rest läuft überall.
 
 A4/Etiketten: `docs/A4.md` (nie automatisch, Warteschlange → IPP nach Bestätigung); Filament/Harz: `docs/VERBRAUCH.md`; Einsätze/`bins.json`: `docs/BINS.md` (Einsatz mit Rastermaß+Teilung unter Hinzufügen › Behälter, im Sortierkasten wählbar). Kein XLSX mehr. Dezimalzahlen immer mit Punkt.
 
