@@ -7,7 +7,7 @@ Postgres, nicht InfluxDB (Zeitreihen, passt nicht zum relationalen Modell). Umst
 Meilenstein mit **nur noch einem Backend** – SQLite und Postgres parallel zu pflegen verdoppelt
 SQL, Migrationen und Tests.
 
-Vorher abwägen: Lager läuft auf `infra`; mit Postgres hängt es zusätzlich an `data`. Windows-Client
+Vorher abwägen: Lager läuft auf `apps`; mit Postgres hängt es zusätzlich an `data`. Windows-Client
 und Betrieb ohne Server brauchen dann ebenfalls ein Postgres. Gewinn: zentrales Backup, Abfragen
 aus Grafana, parallele Schreiber. Für die heutige Datenmenge ist SQLite technisch ausreichend.
 
