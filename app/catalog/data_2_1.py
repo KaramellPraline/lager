@@ -251,7 +251,7 @@ TYPES_2_1: tuple[Type, ...] = (
             F("amount", "Gebinde", "300 ml|500 ml|750 ml|1 kg|2 kg|5 kg|10 kg|25 kg|1 l|5 l|10 l"),
         ),
         (("{kind}",), ("{amount}",)),
-        extras="verbrauch",
+        extras="chemie",
     ),
     Type(
         "dichtband", "Kleben & Dichten", "Gewinde- / Fugendichtung", "CNS",

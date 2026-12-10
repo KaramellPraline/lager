@@ -35,6 +35,24 @@
     {% endfor %}
   </ul>
   {% else %}<p class="empty">Noch keine Teile auf der Liste – rechts suchen und hinzufügen.</p>{% endif %}
+  <section class="card" id="box">
+    <h2 style="margin-top:0">Projektbox (in Arbeit)</h2>
+    {% if box %}
+    <p><a href="/n/{{ box.id }}">{{ box.name }}</a>{% if box.code %} <span class="chip code">{{ box.code }}</span>{% endif %}</p>
+    <ul class="list">
+      {% for i in box_items %}
+      <li class="item"><span class="name"><a href="/items/{{ i.id }}">{{ i.name }}</a><small style="display:block">{% if i.origin %}aus {{ i.origin }}{% else %}direkt hier einsortiert{% endif %}</small></span>
+        {% if i.origin %}<form method="post" action="/projekte/{{ project.id }}/box/raus"><input type="hidden" name="item_id" value="{{ i.id }}"><button>Zurück</button></form>{% endif %}</li>
+      {% else %}<li class="meta">Noch leer – rechts ein Teil suchen und „In die Box“ wählen.</li>{% endfor %}
+    </ul>
+    {% else %}
+    <p class="meta">Kiste für angefangene Arbeit: einzelne Teile hinein und später an ihren Platz zurück.</p>
+    <form method="post" action="/projekte/{{ project.id }}/box" class="add-item">
+      <input name="code" placeholder="Code vorhandener Kiste (leer = neue)" aria-label="Behälter-Code">
+      <button class="primary">Box anlegen</button>
+    </form>
+    {% endif %}
+  </section>
 </div>
 <aside>
   <section class="card">
@@ -47,7 +65,8 @@
     <ul class="list" style="margin-top:8px">
       {% for i in found %}
       <li class="item"><span class="name">{{ i.name }}<small style="display:block">{{ i.path }}</small></span>
-        <form method="post" action="/projekte/{{ project.id }}/lines"><input type="hidden" name="item_id" value="{{ i.id }}"><button aria-label="Hinzufügen">{{ icon('action.add', size='sm') }}</button></form></li>
+        <form method="post" action="/projekte/{{ project.id }}/lines"><input type="hidden" name="item_id" value="{{ i.id }}"><button aria-label="Hinzufügen">{{ icon('action.add', size='sm') }}</button></form>
+        <form method="post" action="/projekte/{{ project.id }}/box/rein"><input type="hidden" name="item_id" value="{{ i.id }}"><button>In die Box</button></form></li>
       {% endfor %}
     </ul>
     {% elif pq %}<p class="meta">Nichts im Lager gefunden.</p>{% endif %}

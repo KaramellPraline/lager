@@ -17,7 +17,7 @@ from urllib.parse import urlparse
 import segno
 from PIL import Image, ImageDraw
 
-from app import labelimg, repo
+from app import integriti, labelimg, repo
 from app.repo import LagerError
 
 DPI = 300
@@ -492,3 +492,11 @@ def ipp_print(
     status = struct.unpack(">H", body[2:4])[0]
     if status >= 0x0100:
         raise LagerError(f"Drucker lehnt den Auftrag ab (IPP-Status 0x{status:04x})")
+
+
+def send_to_printer(url: str, jobs: list[dict[str, Any]], title: str) -> None:
+    """Über Integriti, wenn eingerichtet; sonst direkt per IPP an `url`."""
+    if integriti.configured():
+        integriti.print_pages(pages_of(jobs), title)
+    else:
+        ipp_print(url, pdf(jobs), title)

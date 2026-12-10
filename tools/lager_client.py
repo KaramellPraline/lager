@@ -175,6 +175,37 @@ class LagerClient:
         path = f"/containers/{ref}/cards" if container else f"/items/{ref}/cards"
         return dict(self._call("POST", path, json={"title": title, "body": body, "kind": kind}))
 
+    def print_status(self) -> dict[str, Any]:
+        return dict(self._call("GET", "/print/status"))
+
+    def print_labels(self, codes: list[str]) -> dict[str, Any]:
+        return dict(self._call("POST", "/labels/print", json={"codes": codes}, timeout=420))
+
+    def a4_queue(self, codes: list[str]) -> dict[str, Any]:
+        return dict(self._call("POST", "/a4/queue", json={"codes": codes}))
+
+    def a4_print(self, confirm: bool) -> dict[str, Any]:
+        return dict(self._call("POST", "/a4/print", json={"confirm": confirm}, timeout=420))
+
+    def project_box(self, pid: int) -> dict[str, Any]:
+        return dict(self._call("GET", f"/projects/{pid}/box"))
+
+    def create_box(self, pid: int, code: str = "") -> dict[str, Any]:
+        return dict(self._call("POST", f"/projects/{pid}/box", json={"code": code}))
+
+    def box_put(self, pid: int, item: str) -> dict[str, Any]:
+        return dict(self._call("POST", f"/projects/{pid}/box/items", json={"item": item}))
+
+    def box_return(self, pid: int, item: str) -> dict[str, Any]:
+        return dict(self._call("POST", f"/projects/{pid}/box/return", json={"item": item}))
+
+    def chemicals(self) -> list[dict[str, Any]]:
+        return list(self._call("GET", "/chemicals"))
+
+    def card_template(self, ref: str, template: str, container: bool = False) -> dict[str, Any]:
+        path = f"/{'containers' if container else 'items'}/{ref}/cards/template"
+        return dict(self._call("POST", path, json={"template": template}))
+
     def inventory_due(self) -> list[dict[str, Any]]:
         return list(self._call("GET", "/inventory/due"))
 

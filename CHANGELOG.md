@@ -4,6 +4,14 @@ Format: je Version ein Abschnitt `## [2.2.0] – 2026-11-30
 
 - 
 
+## Unveröffentlicht
+
+- Projektbox: Work-in-Progress-Kiste je Projekt, Teile hinein und an den Herkunftsort zurück.
+- Karten: Sicherungswerte und Schaltpläne, Grafik/PDF anhängen, zuklappen, Vorlagen (ESP32, Relais, Netzteil, ATX).
+- Chemie, Kleber & Lacke: Übersicht, Gefahrenhinweis/Lagerung/Topfzeit/Datenblatt, Typ „Schutzlack“, Richtwerte zur Haltbarkeit.
+- Druck über Integriti (D30 und Netzwerkdrucker), neue API-Endpunkte und MCP-Werkzeuge.
+- Migration 030 (Karten, Projektbox).
+
 ## [x.y.z] – Datum`. Der Abschnitt der Release-Version wird als
 Text des GitHub-Releases übernommen (`tools/release.py notes`).
 

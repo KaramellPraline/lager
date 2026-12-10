@@ -51,6 +51,29 @@ EXTRAS: dict[str, tuple[Field, ...]] = {
         _BRAND,
         _SOURCE,
     ),
+    "chemie": (
+        F("content", "Inhalt", "5|10|20|50|100|250|500", "ml/g", extra=True),
+        F("cure", "Aushärtezeit", "5 min|30 min|24 h", extra=True),
+        F("temp", "Temperaturbereich", "", "°C", extra=True),
+        _COLOR,
+        _BRAND,
+        _SOURCE,
+        F("potlife", "Topfzeit / offene Zeit", "5 min|30 min|90 min", extra=True),
+        F(
+            "hazard",
+            "Gefahrenhinweis",
+            "Reizend (GHS07)|Ätzend (GHS05)|Entzündbar (GHS02)|Gesundheitsgefahr (GHS08)|"
+            "Umweltgefahr (GHS09)|Kein Piktogramm",
+            extra=True,
+        ),
+        F(
+            "storage",
+            "Lagerung",
+            "Kühl|Frostfrei|Dunkel|Lösemittelschrank|Raumtemperatur",
+            extra=True,
+        ),
+        F("sds", "Sicherheitsdatenblatt (Link)", extra=True),
+    ),
     "mechanik": (
         _MATERIAL,
         F("load", "Belastbarkeit", "", "N", extra=True),

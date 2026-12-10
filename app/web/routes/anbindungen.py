@@ -17,7 +17,7 @@ from urllib.parse import urlparse
 from fastapi import FastAPI, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from app import apikeys, codes, prefs, printmq, scheduler
+from app import apikeys, codes, integriti, prefs, printmq, scheduler
 from app.repo import LagerError
 from app.web.shared import Conn, Ctx, FormDict, redirect
 
@@ -143,6 +143,8 @@ def register(app: FastAPI, ctx: Ctx) -> None:
             if read_keys
             else _status(None, "bereit" if read_open else "Lese-Schlüssel nötig"),
             a4_url=a4_url,
+            ig=integriti.config(conn),
+            ig_env=integriti.env_set(),
             mq=mq,
             mq_env=printmq.env_set(),
             mq_form={
@@ -208,6 +210,25 @@ def register(app: FastAPI, ctx: Ctx) -> None:
         codes.set_setting(conn, "a4_printer", url)
         return redirect(f"{URL}#druck", "A4-Drucker gespeichert")
 
+    @app.post(f"{URL}/integriti")
+    def save_integriti(conn: Conn, form: FormDict) -> RedirectResponse:
+        if integriti.env_set():
+            raise LagerError("Integriti ist per Umgebung gesetzt (LAGER_INTEGRITI_URL)")
+        url = form.get("url", "").strip().rstrip("/")
+        printer = form.get("printer", "").strip()
+        if url and (urlparse(url).scheme not in ("http", "https") or not urlparse(url).hostname):
+            raise LagerError("Adresse ungültig, z. B. http://192.168.74.92:8080")
+        if printer and not printer.isdigit():
+            raise LagerError("Drucker-ID ist eine Zahl")
+        old = codes.get_setting(conn, "integriti_url", "")
+        codes.set_setting(conn, "integriti_url", url)
+        codes.set_setting(conn, "integriti_printer", printer)
+        if form.get("token", "").strip():
+            codes.set_secret(conn, "integriti_token", form["token"].strip())
+        elif url != old:  # alter Token gilt nie für eine neue Adresse
+            codes.set_secret(conn, "integriti_token", "")
+        return redirect(f"{URL}#druck", "Integriti gespeichert" if url else "Integriti aus")
+
     @app.post(f"{URL}/mqtt")
     def save_mqtt(conn: Conn, form: FormDict) -> RedirectResponse:
         if printmq.env_set():
@@ -246,7 +267,11 @@ def register(app: FastAPI, ctx: Ctx) -> None:
 
     @app.post(URL + "/test/{what}")
     def test(what: str, conn: Conn) -> RedirectResponse:
-        if what == "mqtt":
+        if what == "integriti":
+            ok, msg = integriti.status()
+            msg = msg or "Integriti erreichbar, D30 bereit"
+            anchor = "druck"
+        elif what == "mqtt":
             cfg = printmq.config(conn)
             ok, msg = printmq.test_connection(cfg) if cfg else (False, "MQTT nicht eingerichtet")
             anchor = "druck"

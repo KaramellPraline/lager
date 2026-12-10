@@ -8,11 +8,13 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from app import (
+    chemistry,
     codes,
     dryer,
     expiry,
     inventory,
     prefs,
+    projectbox,
     projects,
     repo,
     slicer,
@@ -100,6 +102,8 @@ def register(app: FastAPI, ctx: Ctx) -> None:
             done=sum(1 for line in lines if line["gathered"]),
             found=found,
             pq=q,
+            box=projectbox.box_of(conn, pid),
+            box_items=projectbox.contents(conn, pid),
         )
 
     @app.post("/projekte/{pid}/lines")
@@ -122,6 +126,23 @@ def register(app: FastAPI, ctx: Ctx) -> None:
     def delete_line(request: Request, line_id: int, conn: Conn) -> RedirectResponse:
         projects.remove_line(conn, line_id)
         return redirect(request.headers.get("referer", "/projekte").split("?")[0], "Entfernt")
+
+    @app.post("/projekte/{pid}/box")
+    def project_box(pid: int, conn: Conn, code: Annotated[str, Form()] = "") -> RedirectResponse:
+        box = projectbox.link(conn, pid, code) if code.strip() else projectbox.ensure(conn, pid)
+        return redirect(f"/projekte/{pid}#box", f"Projektbox {box['code'] or box['name']}")
+
+    @app.post("/projekte/{pid}/box/rein")
+    def box_in(pid: int, conn: Conn, item_id: Annotated[int, Form()]) -> RedirectResponse:
+        return redirect(f"/projekte/{pid}#box", projectbox.stash(conn, pid, item_id))
+
+    @app.post("/projekte/{pid}/box/raus")
+    def box_out(pid: int, conn: Conn, item_id: Annotated[int, Form()]) -> RedirectResponse:
+        return redirect(f"/projekte/{pid}#box", projectbox.unstash(conn, pid, item_id))
+
+    @app.get("/chemie", response_class=HTMLResponse)
+    def chemistry_page(request: Request, conn: Conn) -> HTMLResponse:
+        return render(request, conn, "chemie.html", rows=chemistry.overview(conn))
 
     @app.post("/projekte/{pid}/done")
     def project_done(pid: int, conn: Conn) -> RedirectResponse:
