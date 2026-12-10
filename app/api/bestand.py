@@ -135,7 +135,7 @@ class ContainerPatch(BaseModel):
 class CardNew(BaseModel):
     title: str
     body: str = ""
-    kind: str = "note"  # note | pinout
+    kind: str = "note"  # note | pinout | spec | checklist | link | fuse | schematic
 
 
 def register(router: APIRouter) -> None:

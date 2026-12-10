@@ -1,9 +1,15 @@
 """Notiz- und Pinout-Karten an Teilen und Behältern (z. B. Pinbelegung, Einstellungen, Maße)."""
 
+import io
 import re
 import sqlite3
+import uuid
+from pathlib import Path
 from typing import Any
 
+from PIL import Image, ImageOps, UnidentifiedImageError
+
+from app.card_templates import TEMPLATES as TEMPLATES
 from app.repo import LagerError, Row
 
 # Kartenarten: Schlüssel -> (Name, Hinweis fürs Eingabefeld, Titelvorschlag)
@@ -12,9 +18,16 @@ KIND_INFO = {
     "pinout": ("Pinout", "Eine Zeile je Pin: 1; VCC; 3,3 V", "Pinbelegung"),
     "spec": ("Eigenschaften", "Eine Zeile je Wert: Spannung; 3,3 V", "Technische Daten"),
     "checklist": ("Checkliste", "Eine Zeile je Punkt; [x] am Anfang = erledigt", "Checkliste"),
+    "fuse": (
+        "Sicherungen",
+        "Eine Zeile je Sicherung: F1; 2 A träge; 5x20; Eingang",
+        "Sicherungswerte",
+    ),
+    "schematic": ("Schaltplan", "Beschreibung; Plan als Bild oder PDF anhängen", "Schaltplan"),
     "link": ("Links", "Eine Zeile je Link: https://… oder Titel; https://…", "Links"),
 }
 KINDS = {k: v[0] for k, v in KIND_INFO.items()}
+MAX_FILE = 20 * 1024 * 1024
 
 
 def add(
@@ -58,9 +71,55 @@ def update(conn: sqlite3.Connection, card_id: int, title: str, body: str) -> Non
         )
 
 
-def delete(conn: sqlite3.Connection, card_id: int) -> None:
+def delete(conn: sqlite3.Connection, card_id: int, file_dir: Path | None = None) -> None:
+    row = conn.execute("SELECT file FROM card WHERE id = ?", (card_id,)).fetchone()
+    if file_dir is not None and row is not None and row["file"]:
+        (file_dir / row["file"]).unlink(missing_ok=True)
     with conn:
         conn.execute("DELETE FROM card WHERE id = ?", (card_id,))
+
+
+def attach(conn: sqlite3.Connection, card_id: int, data: bytes, file_dir: Path) -> str:
+    """Grafik (als PNG neu gespeichert) oder PDF an die Karte hängen; ersetzt den alten Anhang."""
+    old = get(conn, card_id)["file"]
+    if len(data) > MAX_FILE:
+        raise LagerError("Datei zu groß (max. 20 MB)")
+    file_dir.mkdir(parents=True, exist_ok=True)
+    if data.startswith(b"%PDF-"):
+        name = f"card_{uuid.uuid4().hex}.pdf"
+        (file_dir / name).write_bytes(data)
+    else:
+        try:
+            with Image.open(io.BytesIO(data)) as raw:
+                img = ImageOps.exif_transpose(raw).convert("RGBA")
+        except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
+            raise LagerError("Nur Bilder (PNG, JPG, WebP) oder PDF") from None
+        img.thumbnail((3000, 3000))
+        name = f"card_{uuid.uuid4().hex}.png"
+        img.save(file_dir / name, "PNG", optimize=True)
+    with conn:
+        conn.execute("UPDATE card SET file = ? WHERE id = ?", (name, card_id))
+    if old:
+        (file_dir / old).unlink(missing_ok=True)
+    return name
+
+
+def toggle(conn: sqlite3.Connection, card_id: int) -> None:
+    get(conn, card_id)
+    with conn:
+        conn.execute("UPDATE card SET collapsed = 1 - collapsed WHERE id = ?", (card_id,))
+
+
+def from_template(
+    conn: sqlite3.Connection,
+    key: str,
+    item_id: int | None = None,
+    container_id: int | None = None,
+) -> int:
+    if key not in TEMPLATES:
+        raise LagerError("Unbekannte Vorlage")
+    _, kind, title, body = TEMPLATES[key]
+    return add(conn, title, body, kind, item_id=item_id, container_id=container_id)
 
 
 def pinout_rows(body: str) -> list[list[str]]:
@@ -101,7 +160,7 @@ def link_rows(body: str) -> list[list[str]]:
 
 
 def _rows_of(kind: str, body: str) -> list[list[str]]:
-    if kind in ("pinout", "spec"):
+    if kind in ("pinout", "spec", "fuse"):
         return pinout_rows(body)
     if kind == "checklist":
         return checklist_rows(body)

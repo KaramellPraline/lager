@@ -95,3 +95,11 @@ Gehört zur Oberfläche, nicht zu `/api/v1`. Mit Anmeldung (`LAGER_AUTH=1`) ohne
   (15 Minuten gültig, nur für diesen Code); die Bridge ruft `/labels/img/<CODE>.png?t=<schlüssel>` ab. Nichts einzurichten.
 - **Werkzeuge** (`tools/d30_print.py --key …`): Header `X-API-Key` mit einem Lese- oder Schreib-Schlüssel.
 
+
+## Drucken, Projektbox, Chemie (M57)
+`GET /print/status` · `POST /labels/print {codes}` · `POST /a4/queue {codes}` · `POST /a4/print {confirm:true}` ·
+`GET|POST /projects/{id}/box` · `POST /projects/{id}/box/items|return {item}` · `GET /chemicals` ·
+`POST /items|containers/{ref}/cards/template {template}`. POST braucht den Schreib-Schlüssel.
+
+Druck über Integriti: `LAGER_INTEGRITI_URL`, `LAGER_INTEGRITI_TOKEN` (oder `_TOKEN_FILE`, Rolle OPERATOR),
+optional `LAGER_INTEGRITI_PRINTER`; alternativ Einstellungen › Anbindungen › Druck.

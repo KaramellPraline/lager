@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Chemie · {{ APP_NAME }}{% endblock %}
+{% block content %}
+<h1>Chemie, Kleber &amp; Lacke</h1>
+<p class="meta">Haltbarkeit nach dem Öffnen sind Richtwerte – Angabe auf dem Gebinde und Sicherheitsdatenblatt gehen vor.</p>
+<ul class="list">
+  {% for r in rows %}
+  <li class="item">
+    <span class="name"><a href="/items/{{ r.id }}">{{ r.name }}</a>
+      <small style="display:block">{{ r.path }}{% if r.opened %} · geöffnet {{ r.opened }}{% endif %}{% if r.expires %} · <b class="{{ 'bad' if r.expired }}">{{ 'abgelaufen seit' if r.expired else 'haltbar bis' }} {{ r.expires }}</b>{% endif %}{% if r.hazard %} · {{ r.hazard }}{% endif %}{% if r.storage %} · Lagerung: {{ r.storage }}{% endif %}{% if r.potlife %} · Topfzeit {{ r.potlife }}{% endif %}{% if r.sds.startswith('http://') or r.sds.startswith('https://') %} · <a href="{{ r.sds }}" target="_blank" rel="noopener noreferrer">Datenblatt</a>{% endif %}</small>
+    </span>
+    {% if not r.opened %}<form method="post" action="/items/{{ r.id }}/geoeffnet"><input type="hidden" name="back" value="/chemie"><button>Heute geöffnet</button></form>{% endif %}
+  </li>
+  {% else %}<li class="empty">Noch nichts erfasst. Unter Hinzufügen z. B. „Klebstoff“ oder „Schutzlack“ wählen.</li>{% endfor %}
+</ul>
+{% endblock %}

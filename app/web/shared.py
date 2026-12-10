@@ -24,6 +24,7 @@ from app import (
     codes,
     d30,
     icons,
+    integriti,
     kasten,
     kinds,
     labels,
@@ -65,6 +66,7 @@ templates.env.globals["PSU_PLUGS"] = ["DC 5,5x2,1", "DC 5,5x2,5", "DC 3,5x1,35",
                                       "Molex", "XLR"]  # fmt: skip
 templates.env.globals["MODELS"] = kasten.MODELS
 templates.env.globals["CARD_KINDS"] = cards.KIND_INFO
+templates.env.globals["CARD_TEMPLATES"] = cards.TEMPLATES
 templates.env.globals["icon"] = icons.icon
 templates.env.globals["euro"] = value.euro
 templates.env.globals["EURO_DIMS"] = kinds.EURO_DIMS
@@ -267,8 +269,12 @@ class Ctx:
     settings: Settings
 
     def d30_on(self, conn: sqlite3.Connection) -> bool:
-        """Direktdruck möglich: Bluetooth am Server (LAGER_D30) oder MQTT-Druck-Agent."""
-        return self.settings.d30 or printmq.config(conn) is not None
+        """Direktdruck möglich: Bluetooth am Server (LAGER_D30), Integriti oder MQTT-Agent."""
+        return (
+            self.settings.d30
+            or integriti.config(conn) is not None
+            or printmq.config(conn) is not None
+        )
 
     def bridge_on(self, conn: sqlite3.Connection) -> bool:
         """PC-Bridge an: LAGER_D30_BRIDGE (Vorrang) oder Schalter unter Anbindungen › Druck."""

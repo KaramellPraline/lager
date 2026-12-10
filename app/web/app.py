@@ -8,7 +8,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from app import api, auth, printmq, scheduler
+from app import api, auth, integriti, printmq, scheduler
 from app.config import Settings
 from app.db import connect
 from app.repo import LagerError
@@ -26,6 +26,7 @@ def create_app(settings: Settings) -> FastAPI:
                                                  settings.admin_password_file)):  # fmt: skip
         logging.getLogger("kp_lager").warning(note)
     conn.close()
+    integriti.DB_PATH = settings.db_path
     printmq.DB_PATH = settings.db_path  # MQTT-Druck: Einstellungen aus der Datenbank
     ctx = Ctx(settings)
     ctx.photo_dir.mkdir(parents=True, exist_ok=True)

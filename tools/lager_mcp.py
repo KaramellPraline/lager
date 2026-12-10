@@ -302,7 +302,8 @@ def record_purchase(ref: str, supplier: str = "", qty: int | None = None,
 def add_card(ref: str, title: str, body: str = "", kind: str = "note",
              container: bool = False) -> dict[str, Any]:  # fmt: skip
     """Notiz- oder Pinout-Karte an ein Teil (oder mit container=true an einen Behälter) hängen.
-    kind 'pinout': eine Zeile je Pin, 'Pin; Funktion; Hinweis'."""
+    kind: note, spec, checklist, link, schematic, pinout (je Pin 'Pin; Funktion; Hinweis'),
+    fuse (je Sicherung 'Nr; Wert; Bauform; Stromkreis'). Grafiken/PDF nur in der Web-Oberfläche."""
     return client().add_card(ref, title, body, kind, container)
 
 
@@ -404,7 +405,7 @@ def label_queue() -> list[dict[str, Any]]:
 @mcp.tool()
 def queue_labels(codes: list[str]) -> dict[str, Any]:
     """Etiketten für Teile/Behälter (Codes) in die Warteschlange legen (Schlüssel nötig).
-    Gedruckt wird in der App unter Drucken."""
+    Direkt drucken: print_labels."""
     return client().queue_labels(codes)
 
 
@@ -418,6 +419,74 @@ def filament_stock() -> list[dict[str, Any]]:
 def weigh_spool(ref: str, gross_g: float) -> dict[str, Any]:
     """Spule/Flasche gewogen (Brutto in g): Rest wird berechnet, fast leer → Einkaufsliste."""
     return client().weigh(ref, gross_g)
+
+
+@mcp.tool()
+def add_card_template(ref: str, template: str, container: bool = False) -> dict[str, Any]:
+    """Fertige Karte anlegen (Schlüssel nötig): esp32, relais, netzteil, atx, sicherungen."""
+    return client().card_template(ref, template, container)
+
+
+# --- Drucken (über Integriti, wenn eingerichtet) --------------------------------------------
+
+
+@mcp.tool()
+def printer_status() -> dict[str, Any]:
+    """D30 erreichbar? Druckweg (integriti/direkt) und Länge der A4-Warteschlange."""
+    return client().print_status()
+
+
+@mcp.tool()
+def print_labels(codes: list[str]) -> dict[str, Any]:
+    """D30-Etiketten für Codes SOFORT drucken (Schlüssel nötig, höchstens 30). Bei Fehlern
+    nicht blind wiederholen: die Meldung nennt, wie viele schon gedruckt wurden."""
+    return client().print_labels(codes)
+
+
+@mcp.tool()
+def queue_a4_labels(codes: list[str]) -> dict[str, Any]:
+    """Etiketten für Codes in die A4-Warteschlange (Netzwerkdrucker) legen (Schlüssel nötig)."""
+    return client().a4_queue(codes)
+
+
+@mcp.tool()
+def print_a4(confirm: bool = False) -> dict[str, Any]:
+    """Gesamte A4-Warteschlange auf Papier drucken (Schlüssel nötig). confirm=true nur nach
+    ausdrücklicher Zustimmung des Menschen."""
+    return client().a4_print(confirm)
+
+
+# --- Projektbox und Chemie ------------------------------------------------------------------
+
+
+@mcp.tool()
+def project_box(project_id: int) -> dict[str, Any]:
+    """Work-in-Progress-Kiste eines Projekts mit Inhalt und Herkunftsorten."""
+    return client().project_box(project_id)
+
+
+@mcp.tool()
+def create_project_box(project_id: int, code: str = "") -> dict[str, Any]:
+    """Projektbox anlegen oder vorhandene Kiste (code) zuordnen (Schlüssel nötig)."""
+    return client().create_box(project_id, code)
+
+
+@mcp.tool()
+def put_in_project_box(project_id: int, ref: str) -> dict[str, Any]:
+    """Teil in die Projektbox legen (Schlüssel nötig); der Herkunftsort wird gemerkt."""
+    return client().box_put(project_id, ref)
+
+
+@mcp.tool()
+def return_from_project_box(project_id: int, ref: str) -> dict[str, Any]:
+    """Teil aus der Projektbox an seinen Herkunftsort zurücklegen (Schlüssel nötig)."""
+    return client().box_return(project_id, ref)
+
+
+@mcp.tool()
+def list_chemicals() -> list[dict[str, Any]]:
+    """Chemie, Kleber, Lacke, Harze mit Öffnungsdatum, Haltbarkeit, Gefahr und Lagerung."""
+    return client().chemicals()
 
 
 # --- Vorlagen (Prompts) -----------------------------------------------------------------------

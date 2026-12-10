@@ -80,6 +80,20 @@
   {% endif %}
   {% if mq %}<form method="post" action="/settings/anbindungen/test/mqtt"><button>{{ icon('action.refresh', size='sm') }} Verbindung testen</button></form>{% endif %}
 
+  <h3>Integriti (D30 und Netzwerkdrucker)</h3>
+  <p class="meta">Ist Integriti eingerichtet, gehen D30-Etiketten und A4-Seiten dorthin (Vorrang vor Bluetooth, MQTT und direktem IPP).</p>
+  {% if ig_env %}
+  <p class="msg">Per Umgebung gesetzt (<code>LAGER_INTEGRITI_URL</code>): {{ ig.url }}</p>
+  {% else %}
+  <form method="post" action="/settings/anbindungen/integriti" class="stack">
+    <label>Adresse <input name="url" value="{{ ig.url if ig }}" placeholder="http://192.168.74.92:8080" autocapitalize="none"></label>
+    <label>API-Token (Rolle OPERATOR) <input name="token" type="password" autocomplete="new-password" placeholder="{{ 'gespeichert – leer lassen' if ig and ig.token else 'igr_…' }}"></label>
+    <label>Netzwerkdrucker-ID <input name="printer" value="{{ ig.printer_id if ig }}" inputmode="numeric" placeholder="leer = erster IPP-Drucker"></label>
+    <button class="primary">Speichern</button>
+  </form>
+  {% endif %}
+  {% if ig %}<form method="post" action="/settings/anbindungen/test/integriti"><button>{{ icon('action.refresh', size='sm') }} Verbindung testen</button></form>{% endif %}
+
   <h3>D30 über die PC-Bridge</h3>
   <p class="meta">Für einen Server ohne Bluetooth: der Windows-Client am PC druckt (<code>docs/WINDOWS.md</code>). Bluetooth am Server selbst: <b>{{ 'an' if d30_server else 'aus' }}</b> (<code>LAGER_D30</code>).</p>
   {% if bridge_env %}

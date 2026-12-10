@@ -644,3 +644,7 @@ dl.specs dd.wrap { grid-column: 1 / -1; text-align: left; color: var(--sub); fon
   .qty-ctl button { width: 38px; }
   .item .qa-more { padding: 6px 2px; }
 }
+
+/* Karten-Anhänge (Pinout-Grafik, Schaltplan) */
+.card-file { max-width: 100%; height: auto; background: #fff; border-radius: 6px; }
+.card-note table.pinout th, .card-note table.pinout td { overflow-wrap: anywhere; padding-inline: 4px; }

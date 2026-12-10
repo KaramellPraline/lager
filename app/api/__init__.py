@@ -9,7 +9,7 @@ Grundlage für CLI (tools/lager_cli.py) und MCP-Server (tools/lager_mcp.py).
 
 from fastapi import APIRouter, Depends
 
-from app.api import alltag, bestand, einkauf, system, werkstatt
+from app.api import alltag, bestand, druck, einkauf, system, werkstatt
 from app.api.common import item_json, node_json, read_gate
 
 __all__ = ["build_router", "item_json", "node_json"]
@@ -17,6 +17,6 @@ __all__ = ["build_router", "item_json", "node_json"]
 
 def build_router() -> APIRouter:
     router = APIRouter(prefix="/api/v1", tags=["api"], dependencies=[Depends(read_gate)])
-    for module in (bestand, alltag, werkstatt, einkauf, system):
+    for module in (bestand, alltag, werkstatt, einkauf, system, druck):
         module.register(router)
     return router

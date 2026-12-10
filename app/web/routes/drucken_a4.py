@@ -9,7 +9,7 @@ from typing import Any
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
-from app import a4, codes, kasten, labels, repo
+from app import a4, codes, integriti, kasten, labels, repo
 from app.repo import LagerError
 from app.web.shared import Conn, Ctx, FormDict, redirect
 
@@ -93,7 +93,7 @@ def register(app: FastAPI, ctx: Ctx) -> None:
         except LagerError:
             n_pages = 0
         return render(
-            request, conn, "a4.html", queue=queue, pages=n_pages, printer=printer(conn),
+            request, conn, "a4.html", queue=queue, pages=n_pages, printer="Integriti" if integriti.config(conn) else printer(conn),
             types=a4.TYPES, colors=a4.COLOR_NAMES, containers=container_choices(conn),
             presets=a4.LAYOUT_PRESETS, max_lines=4,
         )  # fmt: skip
@@ -166,8 +166,8 @@ def register(app: FastAPI, ctx: Ctx) -> None:
         if not queue:
             raise LagerError("Keine Etiketten in der A4-Warteschlange")
         pages = len(a4.pack([(q["job"]["w"], q["job"]["h"]) for q in queue]))
-        a4.ipp_print(
-            printer(conn), a4.pdf([q["job"] for q in queue]), f"KP Lager {len(queue)} Etiketten"
+        a4.send_to_printer(
+            printer(conn), [q["job"] for q in queue], f"KP Lager {len(queue)} Etiketten"
         )
         a4.clear(conn)
         return redirect(

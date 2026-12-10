@@ -415,7 +415,7 @@ TYPES_2_0: tuple[Type, ...] = (
             F("content", "Inhalt", "100|250|400|500|1000|5000", "ml"),
         ),
         (("{kind}",), ("{conc}%",), ("{content}ml",)),
-        extras="verbrauch",
+        extras="chemie",
     ),
     Type(
         "spachtel", "Kleben & Dichten", "Silikon / Acryl / Spachtel", "ART",
@@ -426,7 +426,7 @@ TYPES_2_0: tuple[Type, ...] = (
             F("content", "Inhalt", "100|250|300|310|500|750|1000", "ml/g"),
         ),
         (("{kind}",), ("{color}",), ("{content}ml",)),
-        extras="verbrauch",
+        extras="chemie",
     ),
     Type(
         "schlauch", "Federn, Dichtungen & Pneumatik", "Schlauch (Wasser, Silikon, PTFE)", "CNS",

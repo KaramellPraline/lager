@@ -213,7 +213,7 @@ TYPES: tuple[Type, ...] = (
             F("brand", "Marke", "UHU|Pattex|Loctite|Bosch|Weicon"),
         ),
         (("{kind}",), ("{brand}",)),
-        extras="verbrauch",
+        extras="chemie",
     ),
     Type(
         "klebeband",
@@ -241,7 +241,7 @@ TYPES: tuple[Type, ...] = (
             F("size", "Stärke / Variante", "0.5 mm|0.8 mm|1.0 mm|100 g|250 g|bleifrei"),
         ),
         (("{kind}",), ("{size}",)),
-        extras="verbrauch",
+        extras="chemie",
     ),
     Type(
         "schmierung",
@@ -256,7 +256,7 @@ TYPES: tuple[Type, ...] = (
             ),
         ),
         (("{kind}",),),
-        extras="verbrauch",
+        extras="chemie",
     ),
     Type(
         "batterie",
@@ -990,7 +990,19 @@ TYPES: tuple[Type, ...] = (
             F("size", "Größe", "", hint="z. B. 11 mm, 25 ml"),
         ),
         (("{kind}",), ("{size}",)),
-        extras="verbrauch",
+        extras="chemie",
+    ),
+    Type(
+        "schutzlack",
+        "Farbe & Oberfläche",
+        "Schutzlack (Elektronik)",
+        "CNS",
+        (
+            F("kind", "Art", "Silikonlack|Acryllack|PU-Lack"),
+            F("size", "Menge", "", hint="z. B. 200 ml"),
+        ),
+        (("{kind}",), ("{size}",)),
+        extras="chemie",
     ),
     Type(
         "farbe",
@@ -1003,7 +1015,7 @@ TYPES: tuple[Type, ...] = (
             F("size", "Menge", "", hint="z. B. 400 ml"),
         ),
         (("{kind}",), ("{color}",), ("{size}",)),
-        extras="verbrauch",
+        extras="chemie",
     ),
     Type(
         "kabelbinder",

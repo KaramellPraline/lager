@@ -357,29 +357,55 @@ def register(app: FastAPI, ctx: Ctx) -> None:
 
     # --- Notiz- und Pinout-Karten -----------------------------------------------------------
 
+    def new_card(
+        conn: sqlite3.Connection,
+        title: str,
+        body: str,
+        kind: str,
+        template: str,
+        file: UploadFile | None,
+        item_id: int | None = None,
+        container_id: int | None = None,
+    ) -> None:
+        data = file.file.read(cards.MAX_FILE + 1) if file and file.filename else b""
+        if template:
+            card = cards.from_template(conn, template, item_id, container_id)
+        else:
+            card = cards.add(conn, title, body, kind, item_id, container_id)
+        if data:
+            try:
+                cards.attach(conn, card, data, ctx.photo_dir)
+            except LagerError:
+                cards.delete(conn, card)  # keine halbe Karte stehen lassen
+                raise
+
     @app.post("/items/{item_id}/cards")
     def item_card_add(
         item_id: int,
         conn: Conn,
-        title: Annotated[str, Form()],
+        title: Annotated[str, Form()] = "",
         body: Annotated[str, Form()] = "",
         kind: Annotated[str, Form()] = "note",
+        template: Annotated[str, Form()] = "",
+        file: UploadFile | None = None,
     ) -> RedirectResponse:
         repo.get_item(conn, item_id)
-        cards.add(conn, title, body, kind, item_id=item_id)
+        new_card(conn, title, body, kind, template, file, item_id=item_id)
         return redirect(f"/items/{item_id}#karten", "Karte angelegt")
 
     @app.post("/n/{node_id}/cards")
     def node_card_add(
         node_id: int,
         conn: Conn,
-        title: Annotated[str, Form()],
+        title: Annotated[str, Form()] = "",
         body: Annotated[str, Form()] = "",
         kind: Annotated[str, Form()] = "note",
+        template: Annotated[str, Form()] = "",
+        file: UploadFile | None = None,
     ) -> RedirectResponse:
         if repo.get_container(conn, node_id) is None:
             raise HTTPException(404, "Behälter nicht gefunden")
-        cards.add(conn, title, body, kind, container_id=node_id)
+        new_card(conn, title, body, kind, template, file, container_id=node_id)
         return redirect(f"/n/{node_id}#karten", "Karte angelegt")
 
     def card_home(card: repo.Row) -> str:
@@ -395,13 +421,21 @@ def register(app: FastAPI, ctx: Ctx) -> None:
         conn: Conn,
         title: Annotated[str, Form()],
         body: Annotated[str, Form()] = "",
+        file: UploadFile | None = None,
     ) -> RedirectResponse:
         card = cards.get(conn, card_id)
         cards.update(conn, card_id, title, body)
+        if file and file.filename:
+            cards.attach(conn, card_id, file.file.read(cards.MAX_FILE + 1), ctx.photo_dir)
         return redirect(card_home(card), "Karte gespeichert")
 
     @app.post("/cards/{card_id}/delete")
     def card_delete(card_id: int, conn: Conn) -> RedirectResponse:
         card = cards.get(conn, card_id)
-        cards.delete(conn, card_id)
+        cards.delete(conn, card_id, ctx.photo_dir)
         return redirect(card_home(card), "Karte gelöscht")
+
+    @app.post("/cards/{card_id}/toggle")
+    def card_toggle(card_id: int, conn: Conn) -> RedirectResponse:
+        cards.toggle(conn, card_id)
+        return redirect(card_home(cards.get(conn, card_id)), "Ansicht gemerkt")

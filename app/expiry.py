@@ -6,7 +6,7 @@ import sqlite3
 from datetime import date, timedelta
 from typing import Any
 
-from app import repo, typesettings
+from app import chemistry, repo, typesettings
 from app.repo import LagerError
 
 WARN_DAYS = 30
@@ -48,6 +48,7 @@ def opened_now(conn: sqlite3.Connection, item_id: int, today: date | None = None
     today = today or date.today()
     item = repo.get_item(conn, item_id)
     months = typesettings.get(conn, typesettings.key_of(item))["shelf_months"]
+    months = months or chemistry.default_shelf_months(item)
     fields: dict[str, str | None] = {"opened": today.isoformat()}
     msg = "Als heute geöffnet markiert"
     if months:
